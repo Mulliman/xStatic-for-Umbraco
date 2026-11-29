@@ -73,8 +73,9 @@ If one has to move, update the redirects in the sammullins.co.uk repo (`src/data
 | `extending-xstatic-2/site-storers/` | Site-Storers |
 | `extending-xstatic-2/transformers/` | Writing-a-Transformer |
 
-The xStatic landing page on sammullins.co.uk also links to Home, What-is-xStatic, FAQ, Installation,
-Deploying-to-Cloudflare, AI-and-GEO, MCP-Server-and-Agent-Skill, Upgrading, Version-History and Developing-xStatic.
+The xStatic landing page (https://www.sammullins.co.uk/software/xstatic-for-umbraco/) also links to about 30 more
+docs pages, one card each. Before renaming any page, search that page's source (`src/content/software/xstatic-for-umbraco.md`
+in the sammullins.co.uk repo) for its file name.
 
 ## Pages
 

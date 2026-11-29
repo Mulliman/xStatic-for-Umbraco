@@ -22,8 +22,7 @@ All 9 packages (`xStatic`, `xStatic.Core`, `xStatic.Client`, `xStatic.Netlify`, 
    site and the branch's code must be the version you're releasing.
 3. **Deployers you changed are tried for real**: Netlify, Cloudflare and FTP need a real account or server. The Git deployer
    is covered by tests against a local repository.
-4. **Docs are current**: `AGENTS.md` (versions table, known issues), `Wiki/` (pages match the release, samples compile, `node Tools/Wiki/wiki.mjs check` passes, a row in `Version-History.md`), `README.md`. For a new major, or when a line changes status (for example 19 leaves beta), also update the versions table on https://www.sammullins.co.uk/software/xstatic-for-umbraco/.
-5. **Release notes are written**, including:
+4. **Docs are current**: `AGENTS.md` (versions table, known issues), `Wiki/` (pages match the release, samples compile, `node Tools/Wiki/wiki.mjs check` passes, a row in `Version-History.md`), `README.md`.5. **Release notes are written**, including:
    - the minimum Umbraco version
    - anything that behaves differently (new errors, removed dependencies, new settings)
    - upgrade steps
