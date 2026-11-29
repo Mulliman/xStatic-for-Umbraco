@@ -351,7 +351,7 @@ The repository's own packages are listed in `.github/workflows/pack.yml` and rel
 
 - A deployer only gets the field dictionary and the folder path. It can't read the site's settings, other services or the Umbraco context.
 - `DeployWholeSite` is all-or-nothing from xStatic's point of view: there is no per-file progress or partial-success result.
-- In 18.0.0 and earlier, the result message isn't shown in the backoffice and a failed result still updates the site's last-deployed time. From 18.1.0 and 17.4.0, a failed result's message is shown in a **Deployment failed** notification and the last-deployed time is left alone. Report extra details through the log either way.
+- In 18.0.0 and earlier, the result message isn't shown in the backoffice and a failed result still updates the site's last-deployed time. From 18.1.0 and 17.5.0, a failed result's message is shown in a **Deployment failed** notification and the last-deployed time is left alone. Report extra details through the log either way.
 
 ## Next steps
 
