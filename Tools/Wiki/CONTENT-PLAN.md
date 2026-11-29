@@ -50,6 +50,33 @@ The videos are linked from the page they illustrate and collected on [Videos-and
 4. **Developer extending xStatic**: Architecture, then the Extending pages and Management-API.
 5. **Contributor**: Developing-xStatic, and the repo's CONTRIBUTING, Testing and RELEASING files.
 
+## Pages other sites link to
+
+The old docs pages on sammullins.co.uk redirect (301) to these docs site pages, so **don't rename or remove them**.
+If one has to move, update the redirects in the sammullins.co.uk repo (`src/data/redirects.json`) in step with the wiki.
+
+| sammullins.co.uk path (under `/software/xstatic-for-umbraco/`) | Wiki page |
+|------|------|
+| `building-your-first-static-site/` | Your-First-Static-Site |
+| `deploying-to-netlify/` | Deploying-to-Netlify |
+| `deploying-using-git/` | Deploying-with-Git |
+| `deploying-to-ftp-server/` | Deploying-to-FTP |
+| `image-crops/` | Image-Crops |
+| `troubleshooting/` | Troubleshooting |
+| `extending-xstatic/`, `extending-xstatic-2/` | Extending-xStatic |
+| `extending-xstatic-2/build-process/` | Architecture |
+| `extending-xstatic-2/deploy-process/` | Deployment-Targets |
+| `extending-xstatic-2/actions/` | Writing-a-Post-Generation-Action |
+| `extending-xstatic-2/deployers/` | Writing-a-Deployer |
+| `extending-xstatic-2/file-name-generation/` | File-Name-Generators |
+| `extending-xstatic-2/generators/` | Writing-a-Generator |
+| `extending-xstatic-2/site-storers/` | Site-Storers |
+| `extending-xstatic-2/transformers/` | Writing-a-Transformer |
+
+The xStatic landing page (https://www.sammullins.co.uk/software/xstatic-for-umbraco/) also links to about 30 more
+docs pages, one card each. Before renaming any page, search that page's source (`src/content/software/xstatic-for-umbraco.md`
+in the sammullins.co.uk repo) for its file name.
+
 ## Pages
 
 | Page | Owns |

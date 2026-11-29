@@ -86,17 +86,24 @@ v17.0.0 (1 February 2026) was the move to Umbraco 17 and .NET 10, plus the first
 `appsettings.json`, and fixed the backoffice for Umbraco 17.4.2. (Parallel page generation was added during this cycle and
 removed again before the release.) v17.2.0 (November 2026) brought Heather Floyd's document type exclusion to 17. 17.2.1 was a build fix, and
 the 17.3.0 beta added the **v13 site upgrade** and missing asset path reporting, which are part of 18.0.0 as well.
+v17.5.0 (27 November 2026) brought 18.1.0's **secret references**, refreshed backoffice and fixes to 17. There was no
+17.4.0 on NuGet: that version was drafted on GitHub but never tagged, so its changes shipped as 17.5.0.
 The long-term support line continues on the `lts/17` branch.
 
 ### v18: Umbraco 18 (2026)
 
 The upgrade to Umbraco 18 landed on 2 October 2026 (18.0.0-alpha), with a beta on 17 November and the 18.0.0 release
-on 23 November. See [What's new in 18.0.0](#whats-new-in-1800).
+on 23 November. See [What's new in 18.0.0](#whats-new-in-1800). 18.1.0 (25 November) added
+[secret references](Secrets-and-Environment-Variables.md) and the refreshed backoffice, and reports failed deploys as
+failed. 18.2.0 (27 November) added the [Cloudflare Workers deployer and creator](Deploying-to-Cloudflare.md) and fixed a
+"duplicate endpoint name" crash on front-end form posts.
 
 ### v19: Umbraco 19 (pre-release)
 
 Work on Umbraco 19 happens on the `feature/19` branch. The first beta, 19.0.0-beta, was published on
-23 November 2026 for Umbraco 19.0.0-rc1 on .NET 11. It isn't meant for production sites yet.
+23 November 2026 for Umbraco 19.0.0-rc1 on .NET 11. 19.0.0-beta2 (25 November) caught up with 18.1.0, and
+19.0.0-beta3 (27 November) has the form post fix from 18.2.0 but not yet the Workers deployer. None of the betas is
+meant for production sites.
 
 ## Releases
 
@@ -105,6 +112,11 @@ grouped. The newest are first.
 
 | Release | Date | Notes |
 |---------|------|-------|
+| v19.0.0-beta3 | 2026-11-27 | The form post fix from 18.2.0 |
+| v18.2.0 | 2026-11-27 | Cloudflare Workers deployer and creator, fix for front-end form posts ("duplicate endpoint name") |
+| v17.5.0 | 2026-11-27 | Everything in 18.1.0 for 17, plus the form post fix (17.4.0 was never published) |
+| v19.0.0-beta2 | 2026-11-25 | Everything in 18.1.0, for Umbraco 19 |
+| v18.1.0 | 2026-11-25 | Secret references, refreshed backoffice, failed deploys reported as failed |
 | v19.0.0-beta | 2026-11-23 | Beta for Umbraco 19.0.0-rc1 on .NET 11 |
 | v18.0.0 | 2026-11-23 | Umbraco 18.3.2 and .NET 10, everything in 17.3.0 and 17.3.1 |
 | v17.3.1 | 2026-11-23 | Media generated on a new site's first boot |

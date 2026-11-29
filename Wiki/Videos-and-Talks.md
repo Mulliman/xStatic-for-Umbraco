@@ -102,3 +102,4 @@ steps from it. For the current picture, see
 - [Your first static site](Your-First-Static-Site.md) to follow a current walkthrough in writing
 - [FAQ](FAQ.md) for short answers
 - [Version history](Version-History.md) for what has changed since each video
+- [xStatic on sammullins.co.uk](https://www.sammullins.co.uk/software/xstatic-for-umbraco/) for every article and video about xStatic
