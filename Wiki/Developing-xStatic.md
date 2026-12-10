@@ -74,7 +74,7 @@ From the repository root:
 dotnet build Source/XStaticCore/XStaticCore.sln
 ```
 
-Expect no errors and a small number of existing warnings (obsolete `UrlSegment` use, legacy Netlify deployer APIs).
+Expect no errors and a small number of existing warnings (legacy Netlify deployer APIs).
 Don't fix those as a side effect of an unrelated change; [AGENTS.md](../AGENTS.md) lists them.
 
 ## Unit and integration tests

@@ -16,6 +16,7 @@ using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Web;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Extensions;
@@ -71,6 +72,53 @@ namespace XStatic.Core.Generator
                 return _imageUrlGenerator;
             }
             set => _imageUrlGenerator = value;
+        }
+
+        private IDocumentUrlService _documentUrlService;
+
+        /// <summary>
+        /// Looks up a page's URL segment, which is the name each page result is reported under. Resolved from the
+        /// application's services when not set, so the constructors don't change.
+        /// </summary>
+        protected IDocumentUrlService DocumentUrlService
+        {
+            get
+            {
+                if (_documentUrlService == null)
+                {
+                    try
+                    {
+                        _documentUrlService = StaticServiceProvider.Instance?.GetService<IDocumentUrlService>();
+                    }
+                    catch (Exception e)
+                    {
+                        Logger?.LogDebug(e, "Could not resolve IDocumentUrlService; page results will use the page name.");
+                    }
+                }
+
+                return _documentUrlService;
+            }
+            set => _documentUrlService = value;
+        }
+
+        /// <summary>
+        /// The published URL segment of <paramref name="node"/> in <paramref name="culture"/> (the default culture when
+        /// null), or the page's name when Umbraco has no segment for it.
+        /// </summary>
+        protected virtual string GetUrlSegment(IPublishedContent node, string culture = null)
+        {
+            string segment = null;
+
+            try
+            {
+                segment = DocumentUrlService?.GetUrlSegment(node.Key, culture, isDraft: false);
+            }
+            catch (Exception e)
+            {
+                Logger?.LogDebug(e, "Could not look up the URL segment of {Key}.", node.Key);
+            }
+
+            return string.IsNullOrEmpty(segment) ? node.Name : segment;
         }
 
         protected GeneratorBase(IUmbracoContextFactory umbracoContextFactory,

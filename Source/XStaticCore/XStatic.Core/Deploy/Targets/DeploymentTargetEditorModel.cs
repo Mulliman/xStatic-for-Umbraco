@@ -5,8 +5,6 @@ namespace XStatic.Core.Deploy.Targets
 {
     public class DeploymentTargetEditorModel : DeploymentTargetDataModel
     {
-        public string Name { get; set; }
-
         public Dictionary<string, string> Fields { get; set; }
     }
 }

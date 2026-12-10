@@ -147,7 +147,7 @@ namespace XStatic.Core.Tests.Migrations
         [InlineData("")]
         [InlineData("not json")]
         [InlineData("""{"Name":"No id"}""")]
-        public void ConvertDeploymentTarget_ReturnsNull_ForMissingOrInvalidJson(string json)
+        public void ConvertDeploymentTarget_ReturnsNull_ForMissingOrInvalidJson(string? json)
         {
             Assert.Null(V13SiteConfigConverter.ConvertDeploymentTarget(json, "Site"));
         }

@@ -58,7 +58,7 @@ Run from the repository root unless stated. They're Windows/PowerShell-first, bu
 also work in bash.
 
 ```powershell
-# Build everything (expect 0 errors and about 8 existing warnings — see Known issues). Needs the .NET 11 SDK.
+# Build everything (expect 0 errors and about 6 existing warnings — see Known issues). Needs the .NET 11 SDK.
 dotnet build Source/XStaticCore/XStaticCore.sln
 
 # Unit tests — fast, run these on every change
@@ -189,11 +189,8 @@ Lit source in `XStatic14/XStatic14.Client/assets/src`. The layout and convention
 
 ## Known issues (don't treat these as regressions)
 
-- About 8 build warnings already exist. Don't fix them as a side effect of an unrelated change:
-  - `CS0618 IPublishedContent.UrlSegment` is obsolete (in `StaticHtmlSiteGenerator` and `BasicJsonApiGenerator`).
-    It must move to `GetUrlSegment()` on `IDocumentUrlService` before Umbraco 20, which removes it.
+- About 6 build warnings already exist. Don't fix them as a side effect of an unrelated change:
   - `SYSLIB0014` / `SYSLIB0021` in `NetlifyDeployerLegacy.cs`.
-  - `CS0108` in `DeploymentTargetEditorModel`.
 - `package.json` `overrides` pin patched `dompurify`, `js-yaml`, `cross-spawn` and the `ws` used by
   `@microsoft/signalr` (pulled in by dev tooling and the backoffice package); remove them once upstream catches up.
 - `XStatic.Core.csproj` pins patched `Microsoft.Bcl.Cryptography` 11.0.1 (December 2026 .NET advisory; `feature/18`
