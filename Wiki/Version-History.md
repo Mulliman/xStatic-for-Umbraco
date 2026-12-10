@@ -96,7 +96,8 @@ The upgrade to Umbraco 18 landed on 2 October 2026 (18.0.0-alpha), with a beta o
 on 23 November. See [What's new in 18.0.0](#whats-new-in-1800). 18.1.0 (25 November) added
 [secret references](Secrets-and-Environment-Variables.md) and the refreshed backoffice, and reports failed deploys as
 failed. 18.2.0 (27 November) added the [Cloudflare Workers deployer and creator](Deploying-to-Cloudflare.md) and fixed a
-"duplicate endpoint name" crash on front-end form posts.
+"duplicate endpoint name" crash on front-end form posts. 18.2.1 (10 December) pins patched .NET packages for two
+security advisories published that day.
 
 ### v19: Umbraco 19 (pre-release)
 
@@ -112,6 +113,7 @@ grouped. The newest are first.
 
 | Release | Date | Notes |
 |---------|------|-------|
+| v18.2.1 | 2026-12-10 | Security: patched .NET packages for CVE-2026-128145 and CVE-2026-136581 |
 | v19.0.0-beta3 | 2026-11-27 | The form post fix from 18.2.0 |
 | v18.2.0 | 2026-11-27 | Cloudflare Workers deployer and creator, fix for front-end form posts ("duplicate endpoint name") |
 | v17.5.0 | 2026-11-27 | Everything in 18.1.0 for 17, plus the form post fix (17.4.0 was never published) |
