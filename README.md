@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://www.nuget.org/packages/xstatic/"><img src="https://img.shields.io/nuget/v/xstatic.svg" alt="NuGet"></a>
-  <a href="https://umbraco.com"><img src="https://img.shields.io/badge/Umbraco-17%20%7C%2018%20%7C%2019%20(pre--release)-6c3673.svg" alt="Umbraco 17, 18 and 19 (pre-release)"></a>
+  <a href="https://umbraco.com"><img src="https://img.shields.io/badge/Umbraco-17%20%7C%2018%20%7C%2019-6c3673.svg" alt="Umbraco 17, 18 and 19"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Mulliman/xStatic-for-Umbraco"><img src="https://api.scorecard.dev/projects/github.com/Mulliman/xStatic-for-Umbraco/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://github.com/Mulliman/xStatic-for-Umbraco/actions/workflows/codeql.yml"><img src="https://github.com/Mulliman/xStatic-for-Umbraco/actions/workflows/codeql.yml/badge.svg?branch=master" alt="CodeQL"></a>
 </p>
@@ -77,7 +77,7 @@ output before it goes live.
 
 ## Getting started
 
-xStatic 18 needs **.NET 10** and **Umbraco 18.3.2 or later**. Install the package into your Umbraco site and restart
+xStatic 19 needs **.NET 11** and **Umbraco 19.0.0 or later**. Install the package into your Umbraco site and restart
 it:
 
 ```bash
@@ -94,8 +94,8 @@ Use the xStatic major version that matches your Umbraco major version:
 
 | xStatic | Umbraco | Status |
 |---------|---------|--------|
-| 19.x | 19 | Pre-release |
-| 18.x | 18 | Latest |
+| 19.x | 19 | Latest |
+| 18.x | 18 | Bug and security fixes |
 | 17.x | 17 (LTS) | Long-term support |
 | 13.x and older | 13 and older | No longer supported |
 

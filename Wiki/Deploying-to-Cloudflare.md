@@ -1,7 +1,7 @@
 Deploy your static Umbraco site to **Cloudflare Workers** (as static assets), **Cloudflare Pages** (via the Direct Upload API) or **Cloudflare R2** (via Cloudflare's S3-compatible API). None of them need a Git repository. This guide covers installing `xStatic.Cloudflare`, choosing a deployer, configuring targets in the backoffice, creating a Worker automatically, and generating `_headers` and `_redirects` files.
 
-> **Version:** the Workers deployer and creator are in **xStatic 18.2.0** and later. They aren't in 17.x or the
-> 19.0.0 betas yet; there, use Pages or R2.
+> **Version:** the Workers deployer and creator are in **xStatic 18.2.0** and later, including 19.0.0. They aren't in
+> 17.x or the 19.0.0 betas; there, use Pages or R2.
 
 ## Which deployer to use
 

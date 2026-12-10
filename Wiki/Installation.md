@@ -1,12 +1,12 @@
-How to add xStatic to an Umbraco 18 site, what it sets up the first time the site starts, and how to find it in the
+How to add xStatic to an Umbraco 19 site, what it sets up the first time the site starts, and how to find it in the
 backoffice. For most sites this is one NuGet package and a restart.
 
 ## Requirements
 
 | You need | Version |
 |----------|---------|
-| Umbraco | 18.3.2 or later (all of xStatic's Umbraco packages reference 18.3.2, which is the minimum) |
-| .NET | 10 (`net10.0`) |
+| Umbraco | 19.0.0 or later (all of xStatic's Umbraco packages reference 19.0.0, which is the minimum) |
+| .NET | 11 (`net11.0`) |
 | Database | Anything Umbraco supports. xStatic creates its tables with Umbraco's migrations and is tested on SQLite and SQL Server |
 | Site | A server-rendered (Razor) Umbraco site. xStatic downloads each published page over HTTP from the running site, so a headless-only site with no templates has nothing to render |
 | Backoffice user | A user who can sign in to the backoffice. The first-start setup gives the **root user** access (see [below](#what-happens-on-first-start)) |
@@ -25,13 +25,13 @@ dotnet add package xStatic
 Or add the reference to your `.csproj` yourself:
 
 ```xml
-<PackageReference Include="xStatic" Version="18.*" />
+<PackageReference Include="xStatic" Version="19.*" />
 ```
 
 Use the same major version for the deployer and other xStatic packages below.
 
-On **Umbraco 19**, xStatic 19 is in beta (`19.0.0-beta`). Add `--prerelease` (or use `Version="19.*-*"`) to every xStatic
-package until 19.0.0 is released. Without it you get xStatic 18, which doesn't run on Umbraco 19.
+On **Umbraco 18**, use xStatic 18 (`Version="18.*"`); on **Umbraco 17**, xStatic 17. A newer xStatic major doesn't run
+on an older Umbraco.
 
 That is all the code you need. You don't have to edit `Program.cs`. Start the site (`dotnet run`, or press F5 in your
 editor) and sign in to the backoffice.

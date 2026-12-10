@@ -6,7 +6,7 @@
 #     because their version sets the minimum Umbraco version consumers need (see AGENTS.md).
 #   - Minor and patch updates are grouped into one PR per ecosystem and folder, to keep the number of PRs down.
 #   - NuGet majors are ignored everywhere: a major usually means a new .NET or Umbraco line, which needs its own branch.
-#   - npm majors are only proposed on master. lts/17 and feature/19 get minor and patch updates only.
+#   - npm majors are only proposed on master. feature/18 and lts/17 get minor and patch updates only.
 #
 # Security updates (Repository settings → Code security → Dependabot security updates) are separate from this file.
 # They open PRs against master as soon as an advisory is published.
@@ -14,7 +14,7 @@
 version: 2
 
 updates:
-  # ---------------------------------------------------------------- master (Umbraco 18)
+  # ---------------------------------------------------------------- master (Umbraco 19)
   - package-ecosystem: "nuget"
     directory: "/Source/XStaticCore"
     target-branch: "master"
@@ -116,10 +116,10 @@ updates:
       actions:
         patterns: ["*"]
 
-  # ---------------------------------------------------------------- feature/19 (Umbraco 19, pre-release)
+  # ---------------------------------------------------------------- feature/18 (Umbraco 18, fixes only)
   - package-ecosystem: "nuget"
     directory: "/Source/XStaticCore"
-    target-branch: "feature/19"
+    target-branch: "feature/18"
     schedule:
       interval: "monthly"
     ignore:
@@ -132,7 +132,7 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/Source/XStaticCore/XStatic14/XStatic14.Client/assets"
-    target-branch: "feature/19"
+    target-branch: "feature/18"
     schedule:
       interval: "monthly"
     ignore:
@@ -146,7 +146,7 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/Source/xstatic-mcp"
-    target-branch: "feature/19"
+    target-branch: "feature/18"
     schedule:
       interval: "monthly"
     ignore:
@@ -158,7 +158,7 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
-    target-branch: "feature/19"
+    target-branch: "feature/18"
     schedule:
       interval: "monthly"
     groups:

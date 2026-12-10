@@ -12,7 +12,7 @@ copying them:
 
 ## Requirements
 
-- The .NET 10 SDK
+- The .NET 11 SDK (the .NET 10 SDK as well if you work on `feature/18` or `lts/17`)
 - Node.js 24 (the version CI uses) and npm, for the backoffice client
 - PowerShell for the helper scripts. The `dotnet` and `npm` commands work in any shell
 - Google Chrome, for the Playwright tests
@@ -54,15 +54,16 @@ There is one branch per Umbraco major version.
 
 | Branch | Umbraco | Status |
 |--------|---------|--------|
-| `feature/19` | 19 | Pre-release (19.0.0-beta, .NET 11) |
-| `master` | 18 | The latest major |
-| `feature/18` | 18 | Merged into `master` at 18.0.0 |
+| `master` | 19 | The latest major (.NET 11) |
+| `feature/19` | 19 | Merged into `master` at 19.0.0 |
+| `feature/18` | 18 | Bug and security fixes |
 | `lts/17` | 17 (LTS) | Long-term support |
 | `lts/13` | 13 (LTS) | Historical, no longer receiving security fixes |
 
 Changes flow in one direction. Land your work on `master` first and say in your pull request which versions it
-applies to. Bug and security fixes that also apply to 17 are cherry-picked down to `lts/17` (with `git cherry-pick -x`),
-and `master` is merged up into `feature/19`. The table in [AGENTS.md](../AGENTS.md) is kept current, so
+applies to. Bug and security fixes that also apply to 18 or 17 are cherry-picked down to `feature/18` and
+`lts/17` (with `git cherry-pick -x`). When work on the next major starts, `master` is merged up into its `feature/NN`
+branch. The table in [AGENTS.md](../AGENTS.md) is kept current, so
 check it before you branch.
 
 ## Build
@@ -196,8 +197,8 @@ silently.
 | `scorecard.yml` | Pushes to `master`, and weekly | Rates the repository's security practices with the OpenSSF Scorecard, and publishes the score shown on the README |
 | `dependabot-automerge.yml` | Dependabot pull requests | Turns on auto-merge for minor and patch updates, so they merge once the required checks pass. Major updates wait for a person |
 
-Dependabot (`.github/dependabot.yml`) opens grouped update pull requests once a month for `master`, `lts/17` and
-`feature/19`. It leaves Umbraco packages alone, because they are bumped together by hand. Minor and patch updates merge
+Dependabot (`.github/dependabot.yml`) opens grouped update pull requests once a month for `master`, `feature/18` and
+`lts/17`. It leaves Umbraco packages alone, because they are bumped together by hand. Minor and patch updates merge
 themselves once the required checks pass; major updates wait for review. To report a security problem, see
 [SECURITY.md](../SECURITY.md).
 

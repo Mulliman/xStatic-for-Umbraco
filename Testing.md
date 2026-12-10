@@ -124,7 +124,7 @@ creating folders work but no file can be transferred, which the deployer reports
 but can't publish to the feed; their packages are in the run's artifact.
 
 **Dependabot** (`.github/dependabot.yml`) opens monthly, grouped update PRs for NuGet, npm and Actions on `master`,
-`lts/17` and `feature/19`. It never bumps Umbraco packages, which are bumped together by hand. Minor and patch updates
+`feature/18` and `lts/17`. It never bumps Umbraco packages, which are bumped together by hand. Minor and patch updates
 merge themselves once the required checks pass (`dependabot-automerge.yml`); major updates wait for review. Actions are
 pinned to commit SHAs, and Dependabot keeps those up to date.
 
@@ -149,13 +149,13 @@ To test against different Umbraco versions, use the PowerShell scripts in `Testi
 ### `setup-instance.ps1`
 Creates a fresh Umbraco instance and installs xStatic via **NuGet**. Best for verifying published packages.
 ```powershell
-.\setup-instance.ps1 -UmbracoVersion "18.3.2" -XStaticVersion "18.0.0"
+.\setup-instance.ps1 -UmbracoVersion "19.0.0" -XStaticVersion "19.0.0"
 ```
 
 ### `setup-local-instance.ps1`
 Creates a fresh Umbraco instance and adds **project references** to your local xStatic source. Best for active development.
 ```powershell
-.\setup-local-instance.ps1 -UmbracoVersion "18.3.2"
+.\setup-local-instance.ps1 -UmbracoVersion "19.0.0"
 ```
 
 ### Running the instance

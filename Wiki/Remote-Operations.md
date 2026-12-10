@@ -10,7 +10,7 @@ The work still happens on the Umbraco server. The remote program is only a trigg
 | Install | `dotnet add package xStatic.RemoteOperations` (in the calling project, not the Umbraco site) |
 | Needs | An Umbraco API user with a client credential (an id and a secret) in an xStatic user group, and a URL the caller can reach |
 | Main class | `XStatic.RemoteOperations.XStaticRemoteOperationsClient` |
-| Target framework | .NET 10 |
+| Target framework | .NET 11 (xStatic 18 and 17: .NET 10) |
 | Dependencies | Only `Microsoft.Extensions.Logging.Abstractions` |
 | Needs `XStatic.Core`? | No, it is a stand-alone client |
 
@@ -210,7 +210,7 @@ public class PatientRemoteOperationsClient(string baseUri, string clientId, stri
 
 ## Run it on a schedule with an Azure Function
 
-A timer-triggered Azure Function is a good home for this. The function below runs every hour. It needs the packages `Microsoft.Azure.Functions.Worker`, `Microsoft.Azure.Functions.Worker.Sdk`, `Microsoft.Azure.Functions.Worker.Extensions.Timer` and `xStatic.RemoteOperations` in a .NET 10 isolated-worker project, with the three `XSTATIC_*` values set as application settings. The `Program.cs` is the standard isolated-worker one (`FunctionsApplication.CreateBuilder(args)` then `builder.Build().Run()`).
+A timer-triggered Azure Function is a good home for this. The function below runs every hour. It needs the packages `Microsoft.Azure.Functions.Worker`, `Microsoft.Azure.Functions.Worker.Sdk`, `Microsoft.Azure.Functions.Worker.Extensions.Timer` and `xStatic.RemoteOperations` in a .NET 11 isolated-worker project, with the three `XSTATIC_*` values set as application settings. The `Program.cs` is the standard isolated-worker one (`FunctionsApplication.CreateBuilder(args)` then `builder.Build().Run()`).
 
 ```csharp
 using Microsoft.Azure.Functions.Worker;
@@ -246,7 +246,7 @@ public class RegenerateSites(ILogger<RegenerateSites> logger)
 }
 ```
 
-This function is a starting point, not a hosted sample from the repository. Check the current versions of the Azure Functions packages when you create the project, and note that an Azure Functions host must support .NET 10 for the isolated worker. The [Static failover site](Static-Failover-Site.md) recipe uses this pattern to keep a standby copy of a site fresh.
+This function is a starting point, not a hosted sample from the repository. Check the current versions of the Azure Functions packages when you create the project, and note that an Azure Functions host must support .NET 11 for the isolated worker. The [Static failover site](Static-Failover-Site.md) recipe uses this pattern to keep a standby copy of a site fresh.
 
 If you only need a rebuild whenever an editor publishes, you don't need remote operations at all. Turn on **Auto Publish** on the site (see [Auto publish](Auto-Publish.md)). Remote operations are for scheduled runs, for builds triggered by other systems, and for sites where publishing shouldn't start a build.
 

@@ -7,8 +7,8 @@ are taken seriously. Thank you for helping keep xStatic, and the sites built wit
 
 | xStatic | Umbraco | Branch | Security fixes |
 |---------|---------|--------|:--------------:|
-| 19.x | 19 | `feature/19` | ✅ (pre-release until 19.0.0 ships) |
-| 18.x | 18 | `master` | ✅ |
+| 19.x | 19 | `master` | ✅ |
+| 18.x | 18 | `feature/18` | ✅ |
 | 17.x | 17 (LTS) | `lts/17` | ✅ |
 | 13.x and older | 13 and older | | ❌ |
 

@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
 
       # The package major must match the Umbraco major the branch builds against (v17.x from lts/17, v18.x from
-      # master and so on), so a tag pushed on the wrong branch fails here instead of publishing to nuget.org.
+      # feature/18, v19.x from master and so on), so a tag pushed on the wrong branch fails here instead of publishing to nuget.org.
       - name: 'Work out version'
         id: version
         shell: pwsh

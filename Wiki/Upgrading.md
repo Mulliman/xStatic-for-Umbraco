@@ -1,14 +1,15 @@
-How to move an existing xStatic site to a newer version, with notes for each major version from 13 to 18. Start with
+How to move an existing xStatic site to a newer version, with notes for each major version from 13 to 19. Start with
 [the general steps](#general-upgrade-steps), then read the section for each major version you are crossing.
 
 ## At a glance
 
 | Coming from | Going to | Main things to do |
 |-------------|----------|-------------------|
-| 13 | 17 or 18 | Update packages. xStatic copies your sites across automatically on first start. Check each site's deployment target. Drop the old table. See [v13 to 14 and later](#v13-to-14-and-later) |
+| 13 | 17, 18 or 19 | Update packages. xStatic copies your sites across automatically on first start. Check each site's deployment target. Drop the old table. See [v13 to 14 and later](#v13-to-14-and-later) |
 | 14 | 15 | Update packages. Nothing else |
 | 15 | 17 | Update packages (.NET 10). Remove `xStatic.UmbracoContentApi` if you have it |
 | 17 | 18 | Update packages (Umbraco 18.3.2 or later). Read [what 18.0.0 reports that was silent before](#behaviour-changes-in-1800) |
+| 18 | 19 | Move the site to .NET 11 and Umbraco 19.0.0 or later, then update packages. See [v18 to 19](#v18-to-19) |
 | 16 | | There is no stable 16 release. Go from 15 straight to 17 |
 
 xStatic has one branch and one major version per Umbraco major version. The [Home](Home.md) page lists which
@@ -20,7 +21,7 @@ These apply to every upgrade.
 
 1. **Back up your database** and your `umbraco/Data/xStatic/output` folder if you keep anything in it you can't regenerate.
 2. **Upgrade Umbraco first, or together with xStatic.** Each xStatic major version is built for one Umbraco major
-   version. The minimum Umbraco version is the one xStatic was built against: for 18.0.0 that is **Umbraco 18.3.2**.
+   version. The minimum Umbraco version is the one xStatic was built against: for 19.0.0 that is **Umbraco 19.0.0**, and for 18.0.0 it is **Umbraco 18.3.2**.
 3. **Update every xStatic package together, to the same version.** The packages are released as a set, so don't mix versions:
    - `xStatic` (required, it brings in `xStatic.Core` and `xStatic.Client`)
    - `xStatic.Netlify`, `xStatic.Git`, `xStatic.Ftp`, `xStatic.Cloudflare` (only the deployers you use)
@@ -28,8 +29,8 @@ These apply to every upgrade.
    - `xStatic.RemoteOperations` (only if you use [Remote operations](Remote-Operations.md))
 
    ```powershell
-   dotnet add package xStatic --version 18.0.0
-   dotnet add package xStatic.Netlify --version 18.0.0
+   dotnet add package xStatic --version 19.0.0
+   dotnet add package xStatic.Netlify --version 19.0.0
    ```
 
 4. **Remove any `xStatic` registration code you no longer need.** Since 14.1.0 `XStaticComposer` registers xStatic
@@ -149,6 +150,20 @@ Umbraco 18 and .NET 10 (the same .NET as 17). **You need Umbraco 18.3.2 or later
    [DoNotDeletePaths](#donotdeletepaths-moved-to-appsettings).
 4. Run **Generate** on each site and read the results. 18.0.0 reports problems that were silent before, so a site
    that looked fine may now show warnings. See [Behaviour changes in 18.0.0](#behaviour-changes-in-1800).
+
+## v18 to 19
+
+Umbraco 19 runs on .NET 11. **You need Umbraco 19.0.0 or later.**
+
+1. Change your site's `<TargetFramework>` to `net11.0` and update Umbraco to 19, following Umbraco's own upgrade notes.
+2. Update all xStatic packages to 19.0.0. There are no xStatic database changes, so your sites, deployment targets,
+   actions and export types carry over as they are.
+3. If you wrote your own plugins, rebuild them against `XStatic.Core` 19 and `net11.0`. The public extension API is
+   the same as in 18, so the code itself shouldn't need to change.
+4. [Remote operations](Remote-Operations.md) callers keep working: API users still sign in with a client credential.
+   Update `xStatic.RemoteOperations` to 19 when the calling project moves to .NET 11.
+5. If your site uses the Clean starter kit, it needs a Clean 19 release (a pre-release at the time of writing). Clean 8
+   is built for Umbraco 18 and its views don't compile on 19.
 
 ## Changes that need action
 

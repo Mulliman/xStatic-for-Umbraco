@@ -1,10 +1,10 @@
 A start-to-finish tutorial: from a new Umbraco site with a starter kit to a generated static copy that you deploy to a
 folder on your own machine and view in a browser. It takes about fifteen minutes and doesn't need an account with any
-hosting provider. If you already have an Umbraco 18 site, skip to [step 2](#2-install-xstatic).
+hosting provider. If you already have an Umbraco 19 site, skip to [step 2](#2-install-xstatic).
 
 ## Before you start
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and, to view the result at the end, either Node.js
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and, to view the result at the end, either Node.js
 or Python. The steps use the command line, but you can do the same in Visual Studio or Rider.
 
 ## 1. Create an Umbraco site with a starter kit
@@ -13,12 +13,15 @@ xStatic renders your real Umbraco pages, so you need a site with templates and s
 starter kit gives you both.
 
 ```powershell
-dotnet new install Umbraco.Templates::18.3.2
+dotnet new install Umbraco.Templates::19.0.0
 dotnet new umbraco --name MyStaticDemo
 cd MyStaticDemo
-dotnet add package clean
+dotnet add package clean --prerelease
 dotnet run
 ```
+
+`--prerelease` picks Clean's Umbraco 19 version, which was still a pre-release when 19.0.0 shipped. Without it you
+get Clean 8, which is built for Umbraco 18 and doesn't compile on 19.
 
 `dotnet run` prints the address the site is listening on, for example `https://localhost:44359`. Open it and follow
 the Umbraco installer to create your first user. That user is the **root user**, and it is the one xStatic gives access

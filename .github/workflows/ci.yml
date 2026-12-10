@@ -1,6 +1,6 @@
 name: "CI"
 
-# Every PR and every push to master, lts/* and version branches (feature/<number>, e.g. feature/19):
+# Every PR and every push to master, lts/* and version branches (feature/<number>, e.g. feature/18):
 #   1. builds and tests (test.yml)
 #   2. packs all packages at a preview version (pack.yml), uploaded as the "nuget-packages" artifact
 #   3. publishes them to this repo's GitHub Packages NuGet feed. Skipped for PRs from forks (they get a read-only

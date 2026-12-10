@@ -11,19 +11,18 @@ path or convention below, update this file in the same change.
 
 | Branch       | Umbraco | .NET   | Package version | Status                                |
 |--------------|---------|--------|-----------------|---------------------------------------|
-| `feature/19` | 19      | net11.0| 19.x            | Pre-release (19.0.0-beta)             |
-| `master`     | 18      | net10.0| 18.x            | Latest major                          |
-| `feature/19` | 19 (RC) | net11.0| 19.0.0-beta     | Beta (this branch), Umbraco 19 is short-term support |
-| `feature/18` | 18      | net10.0| 18.x            | Merged into `master` at 18.0.0        |
+| `master`     | 19      | net11.0| 19.x            | Latest major (Umbraco 19 is short-term support) |
+| `feature/19` | 19      | net11.0| 19.x            | Merged into `master` at 19.0.0        |
+| `feature/18` | 18      | net10.0| 18.x            | Bug and security fixes, cherry-picked down from `master` |
 | `lts/17`     | 17 (LTS)| net10.0| 17.x            | Long-term support                     |
 | `lts/13`     | 13 (LTS)| net8.0 | 13.x            | Historical, no security fixes         |
 | `feature/NN` | NN      |        |                 | Older majors, historical              |
 
 - One branch per Umbraco major, and changes flow in one direction only. Land work on `master` first and say in the
-  PR which versions it applies to. Bug and security fixes that also apply to 17 are then cherry-picked down to
-  `lts/17` with `git cherry-pick -x`. `feature/19` is kept current by merging `master` up into it with a merge
-  commit. Don't cherry-pick upwards or merge an older branch into a newer one.
-- All Umbraco package references in a branch use the same version (currently `19.0.0` on `feature/19`, also
+  PR which versions it applies to. Bug and security fixes that also apply to 18 or 17 are then cherry-picked down to
+  `feature/18` and `lts/17` with `git cherry-pick -x`. The next major (`feature/20`) will be kept current by merging
+  `master` up into it with a merge commit. Don't cherry-pick upwards or merge an older branch into a newer one.
+- All Umbraco package references in a branch use the same version (currently `19.0.0` on `master`, also
   the minimum Umbraco version consumers need). Bump them together, along with `@umbraco-cms/backoffice` in the
   client's `package.json`.
 - Check dependencies with `dotnet list Source/XStaticCore/XStaticCore.sln package --vulnerable --include-transitive`
@@ -51,7 +50,7 @@ All .NET code lives under `Source/XStaticCore/` (solution: `XStaticCore.sln`).
 | `Testing/Scripts/`, `Testing/Instances/AddNew.bat` | Spin up local Umbraco test sites (`Testing/Instances/*` is gitignored). |
 | `Testing/Ftp/` | Docker Compose FTP server (vsftpd) for checking the FTP deployer by hand or with Playwright spec 13. |
 | `Wiki/` | The user and developer documentation, published when `master` changes as an HTML docs site on GitHub Pages (https://mulliman.github.io/xStatic-for-Umbraco/) by `.github/workflows/pages.yml` (built by `Tools/Wiki/build-pages-site.mjs`, styled by the vendored `Tools/Wiki/sam.css` — don't edit it, override in the builder — with the upper-case logo from `Brand/`). Flat Markdown pages plus `_Sidebar.md`; style guide, content plan and checker in `Tools/Wiki/`. |
-| `.github/workflows/` | `ci.yml`: every PR and branch push is tested, packed at a preview version and pushed to GitHub Packages. `release.yml`: a `v*` tag is tested, run through Playwright (`e2e.yml`, release only, not PRs), packed and pushed to nuget.org. Both use the reusable `test.yml` and `pack.yml`. `pages.yml` publishes the docs site, `codeql.yml` and `scorecard.yml` are security scans, `dependabot-automerge.yml` auto-merges minor and patch Dependabot PRs, and `dependabot.yml` covers `master`, `lts/17` and `feature/19`. Details: `Testing.md`; release steps: `RELEASING.md`; supported versions and how to report a vulnerability: `SECURITY.md`. |
+| `.github/workflows/` | `ci.yml`: every PR and branch push is tested, packed at a preview version and pushed to GitHub Packages. `release.yml`: a `v*` tag is tested, run through Playwright (`e2e.yml`, release only, not PRs), packed and pushed to nuget.org. Both use the reusable `test.yml` and `pack.yml`. `pages.yml` publishes the docs site, `codeql.yml` and `scorecard.yml` are security scans, `dependabot-automerge.yml` auto-merges minor and patch Dependabot PRs, and `dependabot.yml` covers `master`, `feature/18` and `lts/17`. Details: `Testing.md`; release steps: `RELEASING.md`; supported versions and how to report a vulnerability: `SECURITY.md`. |
 
 ## Commands
 
@@ -197,8 +196,8 @@ Lit source in `XStatic14/XStatic14.Client/assets/src`. The layout and convention
   - `CS0108` in `DeploymentTargetEditorModel`.
 - `package.json` `overrides` pin patched `dompurify`, `js-yaml`, `cross-spawn` and the `ws` used by
   `@microsoft/signalr` (pulled in by dev tooling and the backoffice package); remove them once upstream catches up.
-- `XStatic.Core.csproj` pins patched `Microsoft.Bcl.Cryptography` and `Microsoft.Extensions.Identity.Core`
-  (December 2026 .NET advisories); remove the pins once the Umbraco packages reference fixed versions.
+- `XStatic.Core.csproj` pins patched `Microsoft.Bcl.Cryptography` 11.0.1 (December 2026 .NET advisory; `feature/18`
+  and `lts/17` also pin `Microsoft.Extensions.Identity.Core`). Remove the pin once Umbraco references a fixed version.
 
 - Unit test coverage is low. Improving it is welcome, but keep it in separate commits from behaviour changes.
 - `Testing.md` and `CONTRIBUTING.md` examples mention older Umbraco versions; the steps still apply.
