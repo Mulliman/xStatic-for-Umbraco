@@ -195,8 +195,10 @@ Lit source in `XStatic14/XStatic14.Client/assets/src`. The layout and convention
   - `SYSLIB0014` / `SYSLIB0021` in `NetlifyDeployerLegacy.cs`.
   - `CS0108` in `DeploymentTargetEditorModel`.
   - `NU1608`: `AutoFixture.NUnit3` (from `Umbraco.Cms.Tests.Integration`) declares NUnit < 4. Tests run fine.
-- `package.json` `overrides` pin patched `dompurify` and `js-yaml` (pulled in by dev tooling); remove them once
-  upstream catches up.
+- `package.json` `overrides` pin patched `dompurify`, `js-yaml`, `cross-spawn` and the `ws` used by
+  `@microsoft/signalr` (pulled in by dev tooling and the backoffice package); remove them once upstream catches up.
+- `XStatic.Core.csproj` pins patched `Microsoft.Bcl.Cryptography` and `Microsoft.Extensions.Identity.Core`
+  (December 2026 .NET advisories); remove the pins once the Umbraco packages reference fixed versions.
 
 - Unit test coverage is low. Improving it is welcome, but keep it in separate commits from behaviour changes.
 - `Testing.md` and `CONTRIBUTING.md` examples mention older Umbraco versions; the steps still apply.
