@@ -63,7 +63,7 @@ xStatic is maintained by one volunteer, so these are targets rather than guarant
 - Deployer secrets are stored in plain text in the Umbraco database, and only `xStaticAdmin` users can read them
   through the API. See [Deployment targets](Wiki/Deployment-Targets.md#secrets-where-they-live-and-who-sees-them).
   This applies to values typed into the field. The recommended mitigation is to type a `${env:...}` or `${config:...}`
-  reference instead, so only the reference is stored (xStatic 18.1.0 and 17.4.0 onwards). See
+  reference instead, so only the reference is stored (xStatic 18.1.0 and 17.5.0 onwards). See
   [Secrets and environment variables](Wiki/Secrets-and-Environment-Variables.md). Ideas for further hardening are
   welcome as a normal issue.
 - Export types can be edited by normal users. This is intentional because they hold no secrets.
