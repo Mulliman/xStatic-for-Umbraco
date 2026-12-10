@@ -107,7 +107,8 @@ Work on Umbraco 19 started on the `feature/19` branch. The first beta, 19.0.0-be
 
 19.0.0 (10 December 2026) is built on the final Umbraco 19.0.0 and has everything in 18.2.1, including the
 [Cloudflare Workers deployer](Deploying-to-Cloudflare.md). Umbraco 19 signs the backoffice in with a cookie, and
-xStatic accepts that as well as the bearer tokens API users get. `feature/19` was merged into `master`, and 18 carries
+xStatic accepts that as well as the bearer tokens API users get. The **Netlify (Legacy)** deployer is removed, and its
+targets move onto **Netlify** automatically. The build has no warnings. `feature/19` was merged into `master`, and 18 carries
 on in `feature/18` for bug and security fixes. See [v18 to 19](Upgrading.md#v18-to-19).
 
 ## Releases
@@ -117,7 +118,7 @@ grouped. The newest are first.
 
 | Release | Date | Notes |
 |---------|------|-------|
-| v19.0.0 | 2026-12-10 | Umbraco 19.0.0 on .NET 11, everything in 18.2.1 |
+| v19.0.0 | 2026-12-10 | Umbraco 19.0.0 on .NET 11, everything in 18.2.1, Netlify (Legacy) removed |
 | v18.2.1 | 2026-12-10 | Security: patched .NET packages for CVE-2026-128145 and CVE-2026-136581 |
 | v17.5.1 | 2026-12-10 | Security: the same patched .NET packages as 18.2.1 |
 | v19.0.0-beta3 | 2026-11-27 | The form post fix from 18.2.0 |

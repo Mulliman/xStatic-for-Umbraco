@@ -15,11 +15,4 @@ namespace XStatic.Netlify
 
         Func<Dictionary<string, string>, IDeploymentTargetCreator> IDeploymentTargetCreatorAutoInstaller.Constructor => (x) => new NetlifyDeploymentTargetCreator(x);
     }
-
-    public class NetlifyLegacyAutoInstaller : IDeployerAutoInstaller
-    {
-        IDeployerDefinition IDeployerAutoInstaller.Definition => new NetlifyLegacyDeployerDefinition();
-
-        Func<Dictionary<string, string>, IDeployer> IDeployerAutoInstaller.Constructor => (x) => new NetlifyDeployerLegacy(x);
-    }
 }

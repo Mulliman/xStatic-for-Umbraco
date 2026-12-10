@@ -7,7 +7,7 @@ The Netlify deployer uploads your generated site to a site on [Netlify](https://
 | NuGet package | `xStatic.Netlify` |
 | Install | `dotnet add package xStatic.Netlify` |
 | Discovered automatically | Yes. No registration code is needed |
-| Deployer in the UI | **Netlify** (id `netlify`). **Netlify (Legacy)** is also listed; see [the legacy deployer](#the-legacy-deployer) |
+| Deployer in the UI | **Netlify** (id `netlify`). Up to 18.x there was also **Netlify (Legacy)**; see [the legacy deployer](#the-legacy-deployer) |
 | Deployment target creator | **Netlify Site Creator** (id `netlify-site-creator`) |
 | Extra post-generation action | `Netlify404Action` (no registration needed) |
 | Fields | **Personal Access Token**, **Site ID** |
@@ -122,9 +122,9 @@ The built-in `FileCopyAction` with `FilePath` set to your 404 page and `NewFileP
 
 ## The legacy deployer
 
-**Netlify (Legacy)** (id `netlify-legacy`) is the original implementation. It is kept so old targets keep working, but it uses obsolete .NET web APIs (the cause of two of the build warnings listed in the repo's `AGENTS.md`), and its file path handling is written for Windows. On Linux or macOS it can skip files without reporting an error. Use **Netlify** for anything new.
+**Netlify (Legacy)** (id `netlify-legacy`) was the original implementation. It used obsolete .NET web APIs, and its file path handling was written for Windows. **xStatic 19.0.0 removes it.** When a site starts on 19, xStatic moves every Netlify (Legacy) target onto **Netlify**, keeping its name, token and site id (the fields `NetlifyLegacy.PAT` and `NetlifyLegacy.SiteId` become `Netlify.PAT` and `Netlify.SiteId`), so there's nothing to re-enter. See [Upgrading](Upgrading.md#v18-to-19).
 
-Its fields have the same labels but different aliases (`NetlifyLegacy.PAT`, `NetlifyLegacy.SiteId`), so a legacy target can't be switched to the current deployer by changing the dropdown. Create a new target instead. Sites upgraded from xStatic 13 get a current **Netlify** target (see [Upgrading](Upgrading.md)).
+On 18.x and earlier the legacy deployer is still listed. Use **Netlify** for anything new there too: on Linux or macOS the legacy one can skip files without reporting an error.
 
 ## Limitations and gotchas
 

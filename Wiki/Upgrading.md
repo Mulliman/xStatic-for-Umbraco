@@ -156,13 +156,22 @@ Umbraco 18 and .NET 10 (the same .NET as 17). **You need Umbraco 18.3.2 or later
 Umbraco 19 runs on .NET 11. **You need Umbraco 19.0.0 or later.**
 
 1. Change your site's `<TargetFramework>` to `net11.0` and update Umbraco to 19, following Umbraco's own upgrade notes.
-2. Update all xStatic packages to 19.0.0. There are no xStatic database changes, so your sites, deployment targets,
-   actions and export types carry over as they are.
-3. If you wrote your own plugins, rebuild them against `XStatic.Core` 19 and `net11.0`. The public extension API is
-   the same as in 18, so the code itself shouldn't need to change.
-4. [Remote operations](Remote-Operations.md) callers keep working: API users still sign in with a client credential.
+2. Update all xStatic packages to 19.0.0. Your sites, actions and export types carry over as they are. The only
+   database change is the Netlify (Legacy) move below.
+3. If you wrote your own plugins, rebuild them against `XStatic.Core` 19 and `net11.0`. The extension interfaces
+   (`IDeployer`, `IGenerator`, `ITransformer`, `IPostGenerationAction` and the rest) haven't changed.
+4. **Netlify (Legacy) is gone.** On first start, xStatic moves every Netlify (Legacy) deployment target onto the
+   **Netlify** deployer, with the same name, token and site id. If your own code registered `NetlifyDeployerLegacy`,
+   `NetlifyLegacyDeployerDefinition` or `NetlifyLegacyAutoInstaller`, remove it. See
+   [Deploying to Netlify](Deploying-to-Netlify.md#the-legacy-deployer).
+5. A few public types and members changed. Code that doesn't use them needs nothing:
+   - `DeploymentTargetEditorModel` (unused by xStatic) is removed. Use `DeploymentTargetDataModel`.
+   - Custom generators that read `IPublishedContent.UrlSegment` should call the new protected
+     `GetUrlSegment(node, culture)` on `GeneratorBase`, because Umbraco 20 removes `UrlSegment`. See
+     [Writing a generator](Writing-a-Generator.md).
+6. [Remote operations](Remote-Operations.md) callers keep working: API users still sign in with a client credential.
    Update `xStatic.RemoteOperations` to 19 when the calling project moves to .NET 11.
-5. If your site uses the Clean starter kit, it needs a Clean 19 release (a pre-release at the time of writing). Clean 8
+7. If your site uses the Clean starter kit, it needs a Clean 19 release (a pre-release at the time of writing). Clean 8
    is built for Umbraco 18 and its views don't compile on 19.
 
 ## Changes that need action

@@ -19,7 +19,8 @@ namespace XStatic.Db
             From(string.Empty)
                 .To<MigrationAllTheThings>("init")
                 .To<MigrationDeployerTargets>("DeployerTargets")
-                .To<MigrationUpgradeV13SiteConfigs>("UpgradeV13SiteConfigs");
+                .To<MigrationUpgradeV13SiteConfigs>("UpgradeV13SiteConfigs")
+                .To<MigrationRetireNetlifyLegacy>("RetireNetlifyLegacy");
         }
     }
 
@@ -248,6 +249,70 @@ namespace XStatic.Db
             public int Id { get; set; }
 
             public Guid UniqueId { get; set; }
+        }
+    }
+
+    /// <summary>
+    /// xStatic 19 removes the "Netlify (Legacy)" deployer. This step moves its deployment targets onto the current
+    /// Netlify deployer, which takes the same token and site id under different field names.
+    /// </summary>
+    public class MigrationRetireNetlifyLegacy : XStaticMigrationBase
+    {
+        public const string LegacyDeployerKey = "netlify-legacy";
+        public const string DeployerKey = "netlify";
+
+        private static readonly IReadOnlyDictionary<string, string> FieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["NetlifyLegacy.PAT"] = "Netlify.PAT",
+            ["NetlifyLegacy.SiteId"] = "Netlify.SiteId",
+        };
+
+        public MigrationRetireNetlifyLegacy(IMigrationContext context)
+            : base(context)
+        {
+        }
+
+        protected override Task MigrateAsync()
+        {
+            if (!TableExists(DeploymentTargetDataModel.TableName))
+            {
+                return Task.CompletedTask;
+            }
+
+            var targets = Database.Fetch<DeploymentTargetDataModel>(
+                $"SELECT * FROM {DeploymentTargetDataModel.TableName} WHERE DeployerDefinition = @0", LegacyDeployerKey);
+
+            foreach (var target in targets)
+            {
+                ConvertTarget(target);
+                Database.Update(target);
+            }
+
+            if (targets.Count > 0)
+            {
+                Logger.LogInformation("xStatic: moved {Count} Netlify (Legacy) deployment targets onto the Netlify deployer.", targets.Count);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Points a "netlify-legacy" target at the "netlify" deployer and renames its fields. Other values are kept.</summary>
+        public static void ConvertTarget(DeploymentTargetDataModel target)
+        {
+            target.DeployerDefinition = DeployerKey;
+
+            if (target.Config == null)
+            {
+                return;
+            }
+
+            var config = new Dictionary<string, string>();
+            foreach (var (key, value) in target.Config)
+            {
+                config[FieldMap.TryGetValue(key, out var newKey) ? newKey : key] = value;
+            }
+
+            target.Config = config;
         }
     }
 }
