@@ -57,7 +57,7 @@ How it works is described on [Installation](Installation.md#what-happens-on-firs
 
 **Fix.**
 
-1. Update every xStatic package to 17.3.0 or later (18.0.0 or later on Umbraco 18) and restart the site. xStatic then creates the missing tables and copies your old sites across ([What the automatic upgrade does](Upgrading.md#what-the-automatic-upgrade-does)).
+1. Update every xStatic package to 17.3.0 or later (18.0.0 or later on Umbraco 18, 19.0.0 or later on Umbraco 19) and restart the site. xStatic then creates the missing tables and copies your old sites across ([What the automatic upgrade does](Upgrading.md#what-the-automatic-upgrade-does)).
 2. Look in the Umbraco log for lines that start `xStatic: upgraded`, which says how many sites were copied. A site that was skipped gets its own `xStatic: could not upgrade v13 site` line, because its root content node no longer exists. If the new sites table already had sites in it, nothing is copied at all.
 3. Open each site and check its **Deployment Target**. The old inline deployer settings become a target named `<site name> (<deployer name>)`.
 4. If the dashboard still returns 500, [report a bug](#how-to-report-a-bug) and include the error from the log.

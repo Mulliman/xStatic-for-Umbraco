@@ -57,7 +57,7 @@ function buildProperties(
 			alias: typeAlias,
 			label: typeLabel,
 			description: typeDescription,
-			propertyEditorUiAlias: 'Umb.PropertyEditorUi.Dropdown',
+			propertyEditorUiAlias: 'Umb.PropertyEditorUi.Dropdown.Single',
 			config: [{ alias: 'items', value: toOptions(types, (x) => x.name, (x) => x.id) }],
 		},
 		{

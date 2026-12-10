@@ -196,7 +196,7 @@ Everything public in `xStatic.Core` is treated as public API, because plugins an
 
 - Within a major version, minor and patch releases don't remove or change public interface members, constructor signatures or virtual methods that your code could depend on.
 - New abilities arrive as new interfaces, overloads, default interface members or additional constructors that keep the old one. Old members may be marked `[Obsolete]` first and removed in a later major version.
-- Major versions follow Umbraco's majors (xStatic 18 is for Umbraco 18). A new major can break compatibility, so recompile your plugins against it. See [Upgrading.md](Upgrading.md).
+- Major versions follow Umbraco's majors (xStatic 19 is for Umbraco 19). A new major can break compatibility, so recompile your plugins against it. See [Upgrading.md](Upgrading.md).
 - Anything inside `xStatic` (the controllers, migrations and the backoffice client) is not an extension API. Don't call it from plugin code.
 - The generated Management API client in `XStatic.RemoteOperations` follows the API, not this promise. See [Management-API.md](Management-API.md).
 

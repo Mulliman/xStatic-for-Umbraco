@@ -193,6 +193,50 @@ namespace XStatic.IntegrationTests
         }
 
         [Test]
+        public void Upgrading18Database_MovesNetlifyLegacyTargets_AndLeavesOthersAlone()
+        {
+            DropXStatic();
+            var plan18 = new MigrationPlan("xStatic");
+            plan18.From(string.Empty)
+                .To<MigrationAllTheThings>("init")
+                .To<MigrationDeployerTargets>("DeployerTargets")
+                .To<MigrationUpgradeV13SiteConfigs>("UpgradeV13SiteConfigs");
+            Execute(plan18);
+
+            using (var scope = ScopeProviderInfra.CreateScope())
+            {
+                scope.Database.Insert(new DeploymentTargetDataModel
+                {
+                    Name = "Old Netlify",
+                    DeployerDefinition = "netlify-legacy",
+                    Config = new Dictionary<string, string> { ["NetlifyLegacy.PAT"] = "token-abc", ["NetlifyLegacy.SiteId"] = "site-123" },
+                });
+                scope.Database.Insert(new DeploymentTargetDataModel
+                {
+                    Name = "Folder",
+                    DeployerDefinition = "filesystem",
+                    Config = new Dictionary<string, string> { ["FileSystem.Path"] = "C:/out" },
+                });
+                scope.Complete();
+            }
+
+            RunV17Upgrade();
+
+            Assert.That(KeyValueService.GetValue(StateKey), Is.EqualTo(new XStaticDatabaseMigrationPlan().FinalState));
+            var targets = GetDeploymentTargets().ToDictionary(t => t.Name);
+
+            var netlify = targets["Old Netlify"];
+            Assert.That(netlify.DeployerDefinition, Is.EqualTo(NetlifyDeployer.DeployerKey));
+            Assert.That(netlify.Config[NetlifyDeployerDefinition.FieldNames.PAT], Is.EqualTo("token-abc"));
+            Assert.That(netlify.Config[NetlifyDeployerDefinition.FieldNames.SiteId], Is.EqualTo("site-123"));
+            Assert.DoesNotThrow(() => new NetlifyDeployer(netlify.Config));
+
+            var folder = targets["Folder"];
+            Assert.That(folder.DeployerDefinition, Is.EqualTo("filesystem"));
+            Assert.That(folder.Config["FileSystem.Path"], Is.EqualTo("C:/out"));
+        }
+
+        [Test]
         public void FreshInstall_RunsWholePlan()
         {
             DropXStatic();

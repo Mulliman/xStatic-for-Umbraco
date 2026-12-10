@@ -4,7 +4,7 @@ import { OpenAPI } from './api';
 import manifests from './manifests';
 
 describe('backoffice entry point onInit', () => {
-	it('registers all manifests not already in the registry and configures OpenAPI from auth context', async () => {
+	it('registers all manifests not already in the registry and configures cookie-based OpenAPI from auth context', async () => {
 		const registered = new Set<string>(['xStatic.Section']);
 		const register = vi.fn((m: { alias: string }) => registered.add(m.alias));
 		const isRegistered = vi.fn((alias: string) => registered.has(alias));
@@ -34,11 +34,8 @@ describe('backoffice entry point onInit', () => {
 		});
 
 		expect(OpenAPI.BASE).toBe('https://example.test');
-		expect(typeof OpenAPI.TOKEN).toBe('function');
+		// Umbraco 19 authenticates the backoffice with a cookie, so no bearer token is requested.
 		expect(tokenFn).not.toHaveBeenCalled();
-		expect(await (OpenAPI.TOKEN as () => Promise<string>)()).toBe('test-jwt-token-1');
-		expect(await (OpenAPI.TOKEN as () => Promise<string>)()).toBe('test-jwt-token-2');
-		expect(tokenFn).toHaveBeenCalledTimes(2);
 		expect(OpenAPI.WITH_CREDENTIALS).toBe(true);
 		expect(OpenAPI.CREDENTIALS).toBe('include');
 	});

@@ -6,7 +6,7 @@ result to Netlify, Cloudflare Workers or Pages, a Git repository (GitHub Pages, 
 fast, cheap to host, and has no database or server code for anyone to attack.
 
 This wiki covers everything from installing the package to writing your own deployers. It's written against
-**xStatic 18 for Umbraco 18**. Most of it also applies to xStatic 14 to 17, and where something changed recently
+**xStatic 19 for Umbraco 19**. Most of it also applies to xStatic 14 to 18, and where something changed recently
 the page says so.
 
 ## Where to start
@@ -32,8 +32,8 @@ xStatic's major version matches the Umbraco major it supports. Each has its own 
 
 | xStatic | Umbraco | .NET | Status |
 |---------|---------|------|--------|
-| 19.x | 19 | 11 | Pre-release (beta) |
-| 18.x | 18 | 10 | Latest |
+| 19.x | 19 | 11 | Latest |
+| 18.x | 18 | 10 | Bug and security fixes |
 | 17.x | 17 (LTS) | 10 | Long-term support |
 | 15.x | 15 | 9 | No longer updated |
 | 14.x | 14 | 8 | No longer updated |

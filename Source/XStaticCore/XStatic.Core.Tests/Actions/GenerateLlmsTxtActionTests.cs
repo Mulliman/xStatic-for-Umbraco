@@ -337,7 +337,7 @@ namespace XStatic.Core.Tests.Actions
                 content.SetupGet(c => c.TemplateId).Returns(10);
                 content.SetupGet(c => c.ItemType).Returns(Umbraco.Cms.Core.Models.PublishedContent.PublishedItemType.Content);
                 content.SetupGet(c => c.ContentType).Returns(contentType.Object);
-                content.SetupGet(c => c.UrlSegment).Returns(relativeUrl.Trim('/'));
+                content.SetupGet(c => c.Name).Returns(relativeUrl.Trim('/'));
 
                 var contentCache = new Mock<Umbraco.Cms.Core.PublishedCache.IPublishedContentCache>();
                 contentCache.Setup(c => c.GetById(1)).Returns(content.Object);

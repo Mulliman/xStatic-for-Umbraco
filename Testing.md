@@ -119,12 +119,12 @@ creating folders work but no file can be transferred, which the deployer reports
 | `xStatic.Mcp.yml` | PRs and pushes to `master` / `lts/**` / `feature/<number>` that change `Source/xstatic-mcp/` | Tests and builds the xStatic MCP server. |
 
 **Preview versions** come from the nearest `v*` tag (`.github/scripts/Get-PreviewVersion.ps1`): PRs get
-`18.0.0-pr.<PR>.<run>`, and branch pushes get `18.0.0-preview.<run>`. If the nearest tag is a full release such as
+`19.0.0-pr.<PR>.<run>`, and branch pushes get `19.0.0-preview.<run>`. If the nearest tag is a full release such as
 `v17.2.1`, previews target the next patch (`17.2.2-preview.<run>`). PRs from forks and Dependabot run the tests and pack,
 but can't publish to the feed; their packages are in the run's artifact.
 
 **Dependabot** (`.github/dependabot.yml`) opens monthly, grouped update PRs for NuGet, npm and Actions on `master`,
-`lts/17` and `feature/19`. It never bumps Umbraco packages, which are bumped together by hand. Minor and patch updates
+`feature/18` and `lts/17`. It never bumps Umbraco packages, which are bumped together by hand. Minor and patch updates
 merge themselves once the required checks pass (`dependabot-automerge.yml`); major updates wait for review. Actions are
 pinned to commit SHAs, and Dependabot keeps those up to date.
 
@@ -133,7 +133,7 @@ packages:
 
 ```powershell
 dotnet nuget add source "https://nuget.pkg.github.com/Mulliman/index.json" --name xstatic-preview --username <github-username> --password <token>
-dotnet add package xStatic --version 18.0.0-preview.42 --source xstatic-preview
+dotnet add package xStatic --version 19.0.0-preview.42 --source xstatic-preview
 ```
 
 ### ⚙️ Configuration
@@ -149,13 +149,13 @@ To test against different Umbraco versions, use the PowerShell scripts in `Testi
 ### `setup-instance.ps1`
 Creates a fresh Umbraco instance and installs xStatic via **NuGet**. Best for verifying published packages.
 ```powershell
-.\setup-instance.ps1 -UmbracoVersion "18.3.2" -XStaticVersion "18.0.0"
+.\setup-instance.ps1 -UmbracoVersion "19.0.0" -XStaticVersion "19.0.0"
 ```
 
 ### `setup-local-instance.ps1`
 Creates a fresh Umbraco instance and adds **project references** to your local xStatic source. Best for active development.
 ```powershell
-.\setup-local-instance.ps1 -UmbracoVersion "18.3.2"
+.\setup-local-instance.ps1 -UmbracoVersion "19.0.0"
 ```
 
 ### Running the instance

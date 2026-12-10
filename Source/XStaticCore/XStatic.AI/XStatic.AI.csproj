@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ContentTargetFolders>.</ContentTargetFolders>
     <Product>xStatic.AI</Product>
     <PackageId>xStatic.AI</PackageId>
     <Title>xStatic.AI</Title>
-    <Version>18.0.0-beta</Version>
-    <Description>Optional AI add-on for xStatic for Umbraco 17+, providing Microsoft.Extensions.AI / Umbraco.AI Agent Tools and an AI Pre-Deploy GEO/SEO Audit post-generation action.</Description>
-    <PackageTags>umbraco umbraco17 xstatic static site generation ai microsoft-extensions-ai umbraco-ai seo geo umbraco-marketplace</PackageTags>
+    <Version>19.0.0-alpha</Version>
+    <Description>Optional AI add-on for xStatic for Umbraco 19+, providing Microsoft.Extensions.AI / Umbraco.AI Agent Tools and an AI Pre-Deploy GEO/SEO Audit post-generation action.</Description>
+    <PackageTags>umbraco umbraco19 xstatic static site generation ai microsoft-extensions-ai umbraco-ai seo geo umbraco-marketplace</PackageTags>
     <Authors>Sam Mullins</Authors>
     <Company>Sam Mullins</Company>
     <Copyright>Sam Mullins</Copyright>

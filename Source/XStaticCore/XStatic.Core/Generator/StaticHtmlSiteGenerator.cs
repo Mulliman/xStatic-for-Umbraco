@@ -42,7 +42,7 @@ namespace XStatic.Core.Generator
             {
                 return null;
             }
-            var urlSegment = node.UrlSegment;
+            var urlSegment = GetUrlSegment(node, culture);
 
             try
             {

@@ -15,6 +15,7 @@ using ImageUrlGenerationOptions = Umbraco.Cms.Core.Models.ImageUrlGenerationOpti
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PublishedCache;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Web;
 using XStatic.Core.App;
 using XStatic.Core.Generator;
@@ -28,6 +29,7 @@ namespace XStatic.Core.Tests.Generator
     {
         private const int SiteId = 5;
         private const int PageId = 1001;
+        private static readonly Guid PageKey = Guid.Parse("6f1c2a52-7e5b-4c2f-9a59-3c1d2b9e4a10");
 
         /// <summary>Replaces the HTTP download with a canned response, so no server is needed.</summary>
         private sealed class TestGenerator : StaticHtmlSiteGenerator
@@ -39,6 +41,8 @@ namespace XStatic.Core.Tests.Generator
             }
 
             public Dictionary<string, string?> Responses { get; } = new();
+
+            public IDocumentUrlService? DocumentUrls { set => DocumentUrlService = value!; }
 
             public List<string> RequestedUrls { get; } = new();
 
@@ -57,6 +61,7 @@ namespace XStatic.Core.Tests.Generator
         private readonly Mock<IPublishedUrlProvider> _urls = new();
         private readonly Mock<IStaticSiteStorer> _storer = new();
         private readonly Mock<IPublishedContent> _page = new();
+        private readonly Mock<IDocumentUrlService> _documentUrls = new();
 
         public StaticHtmlSiteGeneratorTests()
         {
@@ -64,9 +69,8 @@ namespace XStatic.Core.Tests.Generator
             _page.Setup(p => p.TemplateId).Returns(1);
             _page.Setup(p => p.ItemType).Returns(PublishedItemType.Content);
             _page.Setup(p => p.ContentType).Returns(Mock.Of<IPublishedContentType>(t => t.ItemType == PublishedItemType.Content && t.Alias == "page"));
-#pragma warning disable CS0618 // The generator still reports UrlSegment; see AGENTS.md known issues.
-            _page.Setup(p => p.UrlSegment).Returns("about");
-#pragma warning restore CS0618
+_page.Setup(p => p.Key).Returns(PageKey);
+            _documentUrls.Setup(d => d.GetUrlSegment(PageKey, It.IsAny<string>(), false)).Returns("about");
             _content.Setup(c => c.GetById(PageId)).Returns(_page.Object);
             _urls.Setup(u => u.GetUrl(_page.Object, UrlMode.Relative, It.IsAny<string>(), It.IsAny<Uri>())).Returns("/about/");
             _urls.Setup(u => u.GetUrl(_page.Object, UrlMode.Absolute, It.IsAny<string>(), It.IsAny<Uri>())).Returns("https://cms.example.com/about/");
@@ -82,7 +86,21 @@ namespace XStatic.Core.Tests.Generator
             factory.Setup(f => f.EnsureUmbracoContext())
                 .Returns(() => new UmbracoContextReference(context.Object, false, Mock.Of<IUmbracoContextAccessor>()));
 
-            return new TestGenerator(factory.Object, _urls.Object, _storer.Object);
+            return new TestGenerator(factory.Object, _urls.Object, _storer.Object) { DocumentUrls = _documentUrls.Object };
+        }
+
+        [Fact]
+        public async Task GeneratePage_ReportsPageName_WhenUmbracoHasNoUrlSegment()
+        {
+            _documentUrls.Setup(d => d.GetUrlSegment(PageKey, It.IsAny<string>(), false)).Returns((string?)null);
+            _page.Setup(p => p.Name).Returns("About us");
+            var generator = NewGenerator();
+            generator.Responses["https://cms.example.com/about/"] = "<body>About</body>";
+
+            var result = await generator.GeneratePage(PageId, SiteId, new EverythingIsIndexHtmlFileNameGenerator());
+
+            Assert.True(result.WasSuccessful, result.Message);
+            Assert.Equal("About us", result.Item);
         }
 
         [Fact]

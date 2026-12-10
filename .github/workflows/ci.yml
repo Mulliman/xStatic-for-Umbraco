@@ -1,6 +1,6 @@
 name: "CI"
 
-# Every PR and every push to master, lts/* and version branches (feature/<number>, e.g. feature/19):
+# Every PR and every push to master, lts/* and version branches (feature/<number>, e.g. feature/18):
 #   1. builds and tests (test.yml)
 #   2. packs all packages at a preview version (pack.yml), uploaded as the "nuget-packages" artifact
 #   3. publishes them to this repo's GitHub Packages NuGet feed. Skipped for PRs from forks (they get a read-only
@@ -11,8 +11,8 @@ name: "CI"
 # publish preview packages nobody asked for.
 #
 # Versions come from the nearest v* tag (see .github/scripts/Get-PreviewVersion.ps1):
-#   PR builds:   18.0.0-pr.<PR number>.<run number>
-#   Branch pushes: 18.0.0-preview.<run number>
+#   PR builds:   19.0.0-pr.<PR number>.<run number>
+#   Branch pushes: 19.0.0-preview.<run number>
 # nuget.org only ever gets packages from release.yml.
 
 on:
@@ -92,7 +92,7 @@ jobs:
       - name: 'Install dotnet'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       # GitHub Packages doesn't host .snupkg symbol packages; they stay in the run's artifact.
       - name: 'Push to GitHub Packages'

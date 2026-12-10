@@ -20,7 +20,7 @@ body:
     id: umbraco-version
     attributes:
       label: Umbraco version
-      description: e.g. 18.3.2.
+      description: e.g. 19.0.0.
     validations:
       required: true
 

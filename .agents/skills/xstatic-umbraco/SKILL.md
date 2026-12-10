@@ -5,13 +5,13 @@ description: Build custom IGenerator, ITransformer / ITransformerListFactory, IP
 
 # xStatic for Umbraco v17+ Extension Guide
 
-Use this skill whenever creating or modifying xStatic plugins, custom generators, HTML/JSON transformers, post-generation actions, or deployment providers for **Umbraco 17+ / .NET 10**.
+Use this skill whenever creating or modifying xStatic plugins, custom generators, HTML/JSON transformers, post-generation actions, or deployment providers for **Umbraco 17+** (.NET 10 for 17 and 18, .NET 11 for 19).
 
 ## Critical v17+ vs Legacy v13 Rules
 
 Do **not** generate legacy Umbraco 13 patterns:
 
-1. **Target Framework & Packages**: Target `net10.0` with `Umbraco.Cms.Core` `17.x` and `XStatic.Core`.
+1. **Target Framework & Packages**: Match the Umbraco major: `net11.0` with `Umbraco.Cms.Core` `19.x` and `XStatic.Core` `19.x`, or `net10.0` with `17.x`/`18.x`.
 2. **Bellissima Property Editor Aliases (`XStatic.UIEditors`)**:
    - In `DeployerField.EditorUiAlias` and `[XStaticEditableField(name, editorUiAlias)]`, ALWAYS use `XStatic.UIEditors` constants (`Umb.PropertyEditorUi.*` / `xstatic.propertyEditorUi.password`):
      - `UIEditors.Text` (`"Umb.PropertyEditorUi.TextBox"`)

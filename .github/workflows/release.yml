@@ -1,7 +1,7 @@
 name: "Release"
 
 # Publishes every xStatic NuGet package to nuget.org from one tag.
-# Easiest: GitHub → Releases → Draft a new release → new tag such as v18.0.0 or v18.1.0-beta → Publish.
+# Easiest: GitHub → Releases → Draft a new release → new tag such as v19.0.0 or v19.0.0-beta → Publish.
 # (Pushing the tag from git works too.) The tag, without its "v", is the version of all packages.
 # Packing waits for the unit and integration tests (test.yml) and the Playwright run (e2e.yml), so a failure in
 # either stops the release.
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Package version to pack (dry run, nothing is published), e.g. 18.0.0-test.1'
+        description: 'Package version to pack (dry run, nothing is published), e.g. 19.0.0-test.1'
         required: true
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
 
       # The package major must match the Umbraco major the branch builds against (v17.x from lts/17, v18.x from
-      # master and so on), so a tag pushed on the wrong branch fails here instead of publishing to nuget.org.
+      # feature/18, v19.x from master and so on), so a tag pushed on the wrong branch fails here instead of publishing to nuget.org.
       - name: 'Work out version'
         id: version
         shell: pwsh
@@ -95,7 +95,7 @@ jobs:
       - name: 'Install dotnet'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: 'NuGet login (Trusted Publishing)'
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0

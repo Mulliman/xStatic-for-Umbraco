@@ -209,6 +209,8 @@ public class XStaticOpenApiAndAuthTests
 
         Assert.Contains(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, adminPolicy!.AuthenticationSchemes);
         Assert.Contains(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, normalPolicy!.AuthenticationSchemes);
+        Assert.Contains(Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType, adminPolicy.AuthenticationSchemes);
+        Assert.Contains(Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType, normalPolicy.AuthenticationSchemes);
 
         var adminRoles = adminPolicy.Requirements.OfType<RolesAuthorizationRequirement>().SingleOrDefault();
         var normalRoles = normalPolicy.Requirements.OfType<RolesAuthorizationRequirement>().SingleOrDefault();

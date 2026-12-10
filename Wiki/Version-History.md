@@ -1,4 +1,4 @@
-The story of xStatic from a 2020 Umbraco 8 plugin to the Umbraco 18 package, with every tagged release, the features
+The story of xStatic from a 2020 Umbraco 8 plugin to the Umbraco 19 package, with every tagged release, the features
 each era added and who contributed. For what to do when you move between versions, see [Upgrading](Upgrading.md).
 
 ## Where it came from
@@ -25,7 +25,7 @@ files that you can host almost anywhere. See [What is xStatic?](What-is-xStatic.
 | v16 | 16 | 9 | Jul 2025 | Alphas only, never released as stable |
 | v17 | 17 (LTS) | 10 | Jan 2026 onwards | Test suite, async file access, v13 upgrade |
 | v18 | 18 | 10 | Oct 2026 onwards | Failures are reported, not hidden; broad hardening |
-| v19 | 19 | 11 | Nov 2026 onwards | Pre-release for Umbraco 19 |
+| v19 | 19 | 11 | Nov 2026 onwards | Umbraco 19 on .NET 11, backoffice cookie sign-in |
 
 There are no tags for v1, v2 or v12. Numbering jumped to 13 in 2024 to match Umbraco's version numbers.
 
@@ -99,12 +99,17 @@ failed. 18.2.0 (27 November) added the [Cloudflare Workers deployer and creator]
 "duplicate endpoint name" crash on front-end form posts. 18.2.1 (10 December) pins patched .NET packages for two
 security advisories published that day.
 
-### v19: Umbraco 19 (pre-release)
+### v19: Umbraco 19 (2026)
 
-Work on Umbraco 19 happens on the `feature/19` branch. The first beta, 19.0.0-beta, was published on
+Work on Umbraco 19 started on the `feature/19` branch. The first beta, 19.0.0-beta, was published on
 23 November 2026 for Umbraco 19.0.0-rc1 on .NET 11. 19.0.0-beta2 (25 November) caught up with 18.1.0, and
-19.0.0-beta3 (27 November) has the form post fix from 18.2.0 but not yet the Workers deployer. None of the betas is
-meant for production sites.
+19.0.0-beta3 (27 November) had the form post fix from 18.2.0 but not yet the Workers deployer.
+
+19.0.0 (10 December 2026) is built on the final Umbraco 19.0.0 and has everything in 18.2.1, including the
+[Cloudflare Workers deployer](Deploying-to-Cloudflare.md). Umbraco 19 signs the backoffice in with a cookie, and
+xStatic accepts that as well as the bearer tokens API users get. The **Netlify (Legacy)** deployer is removed, and its
+targets move onto **Netlify** automatically. The build has no warnings. `feature/19` was merged into `master`, and 18 carries
+on in `feature/18` for bug and security fixes. See [v18 to 19](Upgrading.md#v18-to-19).
 
 ## Releases
 
@@ -113,7 +118,9 @@ grouped. The newest are first.
 
 | Release | Date | Notes |
 |---------|------|-------|
+| v19.0.0 | 2026-12-10 | Umbraco 19.0.0 on .NET 11, everything in 18.2.1, Netlify (Legacy) removed |
 | v18.2.1 | 2026-12-10 | Security: patched .NET packages for CVE-2026-128145 and CVE-2026-136581 |
+| v17.5.1 | 2026-12-10 | Security: the same patched .NET packages as 18.2.1 |
 | v19.0.0-beta3 | 2026-11-27 | The form post fix from 18.2.0 |
 | v18.2.0 | 2026-11-27 | Cloudflare Workers deployer and creator, fix for front-end form posts ("duplicate endpoint name") |
 | v17.5.0 | 2026-11-27 | Everything in 18.1.0 for 17, plus the form post fix (17.4.0 was never published) |

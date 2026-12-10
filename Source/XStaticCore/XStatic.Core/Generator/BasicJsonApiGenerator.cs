@@ -40,6 +40,8 @@ namespace XStatic.Generator
                 return null;
             }
 
+            var urlSegment = GetUrlSegment(node, culture);
+
             try
             {
                 var url = node.Url(_publishedUrlProvider, mode: UrlMode.Relative, culture: culture);
@@ -51,11 +53,11 @@ namespace XStatic.Generator
 
                 var generatedFileLocation = await Store(staticSiteId, filePath, transformedData);
 
-                return GenerateItemResult.Success("Page", node.UrlSegment, generatedFileLocation);
+                return GenerateItemResult.Success("Page", urlSegment, generatedFileLocation);
             }
             catch (Exception e)
             {
-                return GenerateItemResult.Error("Page", node.UrlSegment, e.Message);
+                return GenerateItemResult.Error("Page", urlSegment, e.Message);
             }            
         }
 

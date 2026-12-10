@@ -18,7 +18,6 @@ and how xStatic handles the passwords and tokens inside them. Deployment targets
 |--------------------------------------|---------|--------|------|
 | **File System** | Built in | **Folder Path** | [Deploying to a folder](Deploying-to-a-Folder.md) |
 | **Netlify** | `xStatic.Netlify` | **Personal Access Token**, **Site ID** | [Deploying to Netlify](Deploying-to-Netlify.md) |
-| **Netlify (Legacy)** | `xStatic.Netlify` | **Personal Access Token**, **Site ID** | [Deploying to Netlify](Deploying-to-Netlify.md) |
 | **Git** | `xStatic.Git` | **Remote URL**, **Email**, **Username**, **Password / Personal Access Token**, **Branch** | [Deploying with Git](Deploying-with-Git.md) |
 | **FTP** | `xStatic.Ftp` | **Hostname**, **Username**, **Password**, **Folder**, **Port** | [Deploying to FTP](Deploying-to-FTP.md) |
 | **Cloudflare Workers** | `xStatic.Cloudflare` | **Account ID**, **API Token**, **Worker Name**, **HTML Handling (optional)**, **Not Found Handling (optional)**, **Compatibility Date (optional)**, **Enable workers.dev URL**, **Generate AI/Markdown _headers** | [Deploying to Cloudflare](Deploying-to-Cloudflare.md#deploy-to-cloudflare-workers) |
@@ -137,7 +136,7 @@ dropdown, and deploying to it fails.
 ## What the card shows
 
 The headline is the target's name. The table has the name and the **type**, which is the deployer's id
-(`filesystem`, `netlify`, `netlify-legacy`, `git`, `ftp`, `cloudflare-workers`, `cloudflare-pages`, `cloudflare-r2`), not its display name.
+(`filesystem`, `netlify`, `git`, `ftp`, `cloudflare-workers`, `cloudflare-pages`, `cloudflare-r2`), not its display name.
 
 ## Secrets: where they live and who sees them
 

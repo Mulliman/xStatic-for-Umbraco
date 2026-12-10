@@ -53,7 +53,7 @@ export function buildSiteFormProperties(options: SiteFormOptions): XStaticFormPr
 			alias: 'exportFormat',
 			label: 'Export Format *',
 			description: 'Do you want to export this site as a JSON API or as a static HTML website.',
-			propertyEditorUiAlias: 'Umb.PropertyEditorUi.Dropdown',
+			propertyEditorUiAlias: 'Umb.PropertyEditorUi.Dropdown.Single',
 			config: [{ alias: 'items', value: toOptions(options.config?.exportTypes, (x) => x.name, (x) => x.id) }],
 		},
 		{
@@ -90,7 +90,7 @@ export function buildSiteFormProperties(options: SiteFormOptions): XStaticFormPr
 			label: 'Deployment Target',
 			description:
 				'Create and configure your Deployment Targets in the corresponding dashboard, before choosing here.',
-			propertyEditorUiAlias: 'Umb.PropertyEditorUi.Dropdown',
+			propertyEditorUiAlias: 'Umb.PropertyEditorUi.Dropdown.Single',
 			config: [
 				{ alias: 'items', value: toOptions(options.deploymentTargets, (x) => x.name, (x) => x.id) },
 				{ alias: 'placeholder', value: 'Please select...' },

@@ -58,6 +58,8 @@ protected GeneratorBase(IUmbracoContextFactory umbracoContextFactory,
 | `Logger` | protected property | An `ILogger<GeneratorBase>` |
 | `_publishedUrlProvider`, `_umbracoContextFactory`, `_storer`, `_imageCropNameGenerator`, `_mediaFileSystem`, `_fallback` | protected fields | The services you passed in, and a no-op published value fallback |
 | `ImageUrlGenerator` | protected property (get and set) | Umbraco's `IImageUrlGenerator`, resolved on first use. Set it in tests or subclasses |
+| `DocumentUrlService` | protected property (get and set) | Umbraco's `IDocumentUrlService`, resolved on first use. Set it in tests or subclasses |
+| `GetUrlSegment(IPublishedContent node, string culture)` | protected virtual method (19.0.0 and later) | The page's published URL segment in that culture, or its name when Umbraco has none. Use it instead of `IPublishedContent.UrlSegment`, which Umbraco 20 removes |
 
 **Encoding.** `DefaultEncoder` is UTF-8 with no byte order mark. This matters for JSON, which must not start with one. `Store` always uses it.
 
@@ -153,7 +155,7 @@ public class PlainTextGenerator : GeneratorBase
 }
 ```
 
-The page item label is up to you. The built-in generators use the node's URL segment, so results show the segment rather than the full URL.
+The page item label is up to you. The built-in generators use `GetUrlSegment(node, culture)`, so results show the segment rather than the full URL.
 
 ### Register it
 

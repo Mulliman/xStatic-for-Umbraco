@@ -1,7 +1,7 @@
 ## Target
 
-- **Branch:** <!-- master (Umbraco 18) unless the change only exists on lts/17 or feature/19 -->
-- **Also applies to:** <!-- e.g. "lts/17 (cherry-pick down)", or "none". feature/19 gets master through a merge. -->
+- **Branch:** <!-- master (Umbraco 19) unless the change only exists on feature/18 or lts/17 -->
+- **Also applies to:** <!-- e.g. "feature/18 and lts/17 (cherry-pick down)", or "none". -->
 
 ## Summary
 

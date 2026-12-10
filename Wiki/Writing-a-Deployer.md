@@ -324,15 +324,15 @@ A minimal project file for your own plugin looks like this (the FTP one also set
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <PackageId>MyCompany.XStatic.ZipUpload</PackageId>
-    <Version>18.0.0</Version>
+    <Version>19.0.0</Version>
     <Description>Zip upload deployer for xStatic for Umbraco.</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="XStatic.Core" Version="18.*" />
-    <PackageReference Include="Umbraco.Cms.Core" Version="18.3.2" />
+    <PackageReference Include="XStatic.Core" Version="19.*" />
+    <PackageReference Include="Umbraco.Cms.Core" Version="19.0.0" />
   </ItemGroup>
 </Project>
 ```
@@ -340,7 +340,7 @@ A minimal project file for your own plugin looks like this (the FTP one also set
 Points to get right:
 
 - **Reference `XStatic.Core`, not `XStatic`.** The core package holds the interfaces and has no backoffice code. Use the same major version as the xStatic your users have installed.
-- **Match the Umbraco major.** An xStatic 18 plugin targets Umbraco 18 and `net10.0`.
+- **Match the Umbraco major.** An xStatic 19 plugin targets Umbraco 19 and `net11.0`; an xStatic 18 one targets Umbraco 18 and `net10.0`.
 - **Include the auto installer.** With it, users add your package and the deployer appears with no code.
 - **Keep your field aliases unique** with a prefix, since all deployers' values are stored in the same table.
 - **Choose a stable `Id`** and never change it.
