@@ -23,7 +23,7 @@ path or convention below, update this file in the same change.
   PR which versions it applies to. Bug and security fixes that also apply to 17 are then cherry-picked down to
   `lts/17` with `git cherry-pick -x`. `feature/19` is kept current by merging `master` up into it with a merge
   commit. Don't cherry-pick upwards or merge an older branch into a newer one.
-- All Umbraco package references in a branch use the same version (currently `19.0.0-rc1` on `feature/19`, also
+- All Umbraco package references in a branch use the same version (currently `19.0.0` on `feature/19`, also
   the minimum Umbraco version consumers need). Bump them together, along with `@umbraco-cms/backoffice` in the
   client's `package.json`.
 - Check dependencies with `dotnet list Source/XStaticCore/XStaticCore.sln package --vulnerable --include-transitive`

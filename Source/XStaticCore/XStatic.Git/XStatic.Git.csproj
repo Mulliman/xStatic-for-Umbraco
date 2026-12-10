@@ -25,8 +25,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="LibGit2Sharp" Version="0.32.0" />
-		<PackageReference Include="Umbraco.Cms.Core" Version="19.0.0-rc1" />
-		<PackageReference Include="Umbraco.Cms.Web.Website" Version="19.0.0-rc1" />
+		<PackageReference Include="Umbraco.Cms.Core" Version="19.0.0" />
+		<PackageReference Include="Umbraco.Cms.Web.Website" Version="19.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>

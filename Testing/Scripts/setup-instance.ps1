@@ -1,5 +1,5 @@
 param (
-    [string]$UmbracoVersion = "19.0.0-rc1",
+    [string]$UmbracoVersion = "19.0.0",
     [string]$XStaticVersion = "18.0.0-beta",
     [string]$InstanceName,
     [int]$Port = 5000,
