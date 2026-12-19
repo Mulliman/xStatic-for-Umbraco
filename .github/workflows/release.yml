@@ -81,6 +81,7 @@ jobs:
     name: 'Publish to NuGet'
     needs: pack
     if: github.ref_type == 'tag'
+    environment: nuget-publish
     runs-on: 'ubuntu-latest'
     permissions:
       id-token: write  # required for NuGet Trusted Publishing (OIDC)
