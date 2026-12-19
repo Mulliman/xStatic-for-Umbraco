@@ -120,13 +120,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 'Generate CycloneDX SBOM'
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - name: 'Install dotnet'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          path: .
-          format: cyclonedx-json
-          output-file: xstatic-${{ needs.version.outputs.version }}.cdx.json
-          upload-artifact: false
+          dotnet-version: '11.0.x'
+
+      # CycloneDX's .NET tool restores the solution and records the real NuGet dependency tree of the shipped
+      # projects (test projects excluded). The backoffice client has no runtime npm dependencies (its npm packages
+      # are build tools only), so the NuGet tree is what the packages ship.
+      - name: 'Generate CycloneDX SBOM'
+        env:
+          DOTNET_NOLOGO: true
+          DOTNET_CLI_TELEMETRY_OPTOUT: true
+          DOTNET_ROLL_FORWARD: Major
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dotnet tool install --global CycloneDX --version 6.3.2
+          dotnet-CycloneDX Source/XStaticCore/XStaticCore.sln \
+            --exclude-test-projects \
+            --configuration Release \
+            --output-format Json \
+            --output . \
+            --filename "xstatic-$VERSION.cdx.json" \
+            --set-name xStatic \
+            --set-version "$VERSION" \
+            --set-type Library
 
       - name: 'Upload SBOM artifact'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
