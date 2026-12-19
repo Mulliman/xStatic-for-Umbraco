@@ -81,6 +81,7 @@ jobs:
     name: 'Publish to NuGet'
     needs: pack
     if: github.ref_type == 'tag'
+    environment: nuget-publish
     runs-on: 'ubuntu-latest'
     permissions:
       id-token: write  # required for NuGet Trusted Publishing (OIDC)
@@ -106,3 +107,62 @@ jobs:
       # Pushing the .nupkg files also uploads the matching .snupkg symbol packages.
       - name: 'Push packages'
         run: dotnet nuget push "packages/*.nupkg" --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  sbom:
+    name: 'Generate SBOM'
+    needs: [version]
+    runs-on: 'ubuntu-latest'
+    permissions:
+      contents: write  # needed to attach the SBOM to the GitHub Release on tag pushes
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 'Install dotnet'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+
+      # CycloneDX's .NET tool restores the solution and records the real NuGet dependency tree of the shipped
+      # projects (test projects excluded). The backoffice client has no runtime npm dependencies (its npm packages
+      # are build tools only), so the NuGet tree is what the packages ship.
+      - name: 'Generate CycloneDX SBOM'
+        env:
+          DOTNET_NOLOGO: true
+          DOTNET_CLI_TELEMETRY_OPTOUT: true
+          DOTNET_ROLL_FORWARD: Major
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dotnet tool install --global CycloneDX --version 6.3.2
+          dotnet-CycloneDX Source/XStaticCore/XStaticCore.sln \
+            --exclude-test-projects \
+            --configuration Release \
+            --output-format Json \
+            --output . \
+            --filename "xstatic-$VERSION.cdx.json" \
+            --set-name xStatic \
+            --set-version "$VERSION" \
+            --set-type Library
+
+      - name: 'Upload SBOM artifact'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: xstatic-${{ needs.version.outputs.version }}.cdx.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: 'Attach SBOM to GitHub Release'
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          FILE: xstatic-${{ needs.version.outputs.version }}.cdx.json
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            echo "No GitHub Release found for tag $TAG; SBOM is available as the 'sbom' workflow artifact."
+          fi
