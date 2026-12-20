@@ -13,7 +13,7 @@ We use a layered testing approach:
 ## 🛠️ Unit and integration tests
 | Project | Framework | What it covers |
 |---------|-----------|----------------|
-| `Source/XStaticCore/XStatic.Core.Tests` | xUnit + Moq | Core logic, transformers, deployers. Fast, no Umbraco instance needed. |
+| `Source/XStaticCore/XStatic.Core.Tests` | xUnit + Moq + FsCheck | Core logic, transformers, deployers. Fast, no Umbraco instance needed. |
 | `Source/XStaticCore/XStatic.AI.Tests` | xUnit + Moq | The `XStatic.AI` add-on. |
 | `Source/XStaticCore/XStatic.IntegrationTests` | NUnit on `Umbraco.Cms.Tests.Integration` | Migrations, repositories and the v13 upgrade against a real database (SQLite by default). |
 
@@ -30,6 +30,13 @@ dotnet test Source/XStaticCore/XStatic.AI.Tests/XStatic.AI.Tests.csproj
 
 The backoffice client has its own checks. From `Source/XStaticCore/XStatic14/XStatic14.Client/assets`, run
 `npm ci` once and then `npm run check` (type-check, ESLint and Vitest) after every UI change.
+
+### 🎲 Property-based (fuzz) tests
+Code that parses or matches untrusted input also has property-based tests. These run thousands of generated inputs
+against rules that must always hold: FsCheck in `XStatic.Core.Tests` (`Secrets/SecretPropertyTests.cs`) and fast-check
+in the client (`*.property.test.ts`). They run with the normal unit tests. When one fails it prints the smallest failing
+input, so add that as an example test next to the fix. New parsers, matchers and path handling should get property
+tests too.
 
 ---
 
