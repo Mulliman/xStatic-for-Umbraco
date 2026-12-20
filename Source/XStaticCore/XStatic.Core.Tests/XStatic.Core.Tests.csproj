@@ -16,6 +16,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Moq" Version="4.21.0" />
+    <PackageReference Include="FsCheck.Xunit" Version="3.6.0" />
   </ItemGroup>
 
   <ItemGroup>
