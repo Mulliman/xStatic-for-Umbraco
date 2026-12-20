@@ -75,8 +75,10 @@ function parseBody(body: string): SecretReference | null {
 
 /** Wildcard match: `*` is any run of characters, `?` is one character. Case is ignored, as on the server. */
 export function matchesSecretPattern(name: string, pattern: string): boolean {
-	const n = name.toUpperCase();
-	const p = pattern.trim().toUpperCase();
+	// Upper-case one UTF-16 code unit at a time, as the server's char.ToUpperInvariant does. Upper-casing the whole
+	// string would turn 'ß' into 'SS' or 'ﬁ' into 'FI', change the length, and stop '?' matching what the server matches.
+	const n = upperCaseByCodeUnit(name);
+	const p = upperCaseByCodeUnit(pattern.trim());
 
 	let ni = 0;
 	let pi = 0;
@@ -84,12 +86,13 @@ export function matchesSecretPattern(name: string, pattern: string): boolean {
 	let starMatch = 0;
 
 	while (ni < n.length) {
-		if (pi < p.length && (p[pi] === '?' || p[pi] === n[ni])) {
-			ni++;
-			pi++;
-		} else if (pi < p.length && p[pi] === '*') {
+		// Check for '*' first: a '*' in the pattern is always a wildcard, even where the name has a '*' too.
+		if (pi < p.length && p[pi] === '*') {
 			star = pi++;
 			starMatch = ni;
+		} else if (pi < p.length && (p[pi] === '?' || p[pi] === n[ni])) {
+			ni++;
+			pi++;
 		} else if (star >= 0) {
 			pi = star + 1;
 			ni = ++starMatch;
@@ -103,6 +106,15 @@ export function matchesSecretPattern(name: string, pattern: string): boolean {
 	}
 
 	return pi === p.length;
+}
+
+function upperCaseByCodeUnit(value: string): string {
+	let result = '';
+	for (let i = 0; i < value.length; i++) {
+		const upper = value[i].toUpperCase();
+		result += upper.length === 1 ? upper : value[i];
+	}
+	return result;
 }
 
 export function isSecretNameAllowed(name: string, patterns: ReadonlyArray<string> | null | undefined): boolean {

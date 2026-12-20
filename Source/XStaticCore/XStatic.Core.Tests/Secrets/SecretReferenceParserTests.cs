@@ -131,6 +131,10 @@ namespace XStatic.Core.Tests.Secrets
         [InlineData("A_MIDDLE_Y", "A*Z", false)]
         [InlineData("XStatic:Secrets:Netlify", "XStatic:Secrets:*", true)]
         [InlineData("ConnectionStrings:umbracoDbDSN", "XStatic:Secrets:*", false)]
+        // A "*" in the pattern is still a wildcard where the name has a "*" too (found by SecretPropertyTests).
+        [InlineData("*A", "*", true)]
+        [InlineData("X*Y_TOKEN", "X*", true)]
+        [InlineData("ß", "?", true)]
         public void SecretNamePattern_MatchesWildcards(string name, string pattern, bool expected)
         {
             Assert.Equal(expected, SecretNamePattern.IsMatch(name, pattern));

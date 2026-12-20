@@ -39,15 +39,16 @@ namespace XStatic.Core.Secrets
 
             while (n < name.Length)
             {
-                if (p < pattern.Length && (pattern[p] == '?' || CharEquals(pattern[p], name[n])))
-                {
-                    n++;
-                    p++;
-                }
-                else if (p < pattern.Length && pattern[p] == '*')
+                // Check for '*' first: a '*' in the pattern is always a wildcard, even where the name has a '*' too.
+                if (p < pattern.Length && pattern[p] == '*')
                 {
                     star = p++;
                     starMatch = n;
+                }
+                else if (p < pattern.Length && (pattern[p] == '?' || CharEquals(pattern[p], name[n])))
+                {
+                    n++;
+                    p++;
                 }
                 else if (star >= 0)
                 {
