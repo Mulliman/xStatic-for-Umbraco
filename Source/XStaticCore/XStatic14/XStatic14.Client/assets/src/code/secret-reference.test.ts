@@ -38,6 +38,13 @@ describe('matchesSecretPattern', () => {
 		['ABC', 'A?', false],
 		['XStatic:Secrets:Netlify', 'XStatic:Secrets:*', true],
 		['ConnectionStrings:umbracoDbDSN', 'XStatic:Secrets:*', false],
+		// Cases the property tests found. A character that upper-cases to two letters still counts as one, and a '*'
+		// in the pattern is still a wildcard where the name has a '*' too. Both now match the server.
+		['ß', '?', true],
+		['XSTATIC_ﬁ', 'XSTATIC_?', true],
+		['ß', 'SS', false],
+		['*A', '*', true],
+		['X*Y_TOKEN', 'X*', true],
 	])('%s against %s is %s', (name, pattern, expected) => {
 		expect(matchesSecretPattern(name, pattern)).toBe(expected);
 	});
