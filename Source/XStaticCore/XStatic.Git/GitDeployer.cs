@@ -17,6 +17,7 @@ namespace XStatic.Git
 
         /// <summary>Set in the repository's own config until its first sync with the remote has finished.</summary>
         private const string FirstSyncPendingKey = "xstatic.firstsyncpending";
+        private const string SymbolicLinksKey = "core.symlinks";
         private const string TrackingPrefix = "refs/remotes/origin/";
 
         private readonly string _remoteUrl;
@@ -178,12 +179,12 @@ namespace XStatic.Git
                 // generated site doesn't have (a README, say) stay. After that, the output folder decides, as it always
                 // has. The setting is only cleared once they are written, so a failed attempt can't lead to the next one
                 // deleting them from the remote.
-                CheckOutMissingFiles(folderPath, target, target.Tree.Select(e => e.Path).ToList());
+                CheckOutMissingFiles(repo, folderPath, target, target.Tree.Select(e => e.Path).ToList());
                 repo.Config.Unset(FirstSyncPendingKey, ConfigurationLevel.Local);
             }
             else
             {
-                CheckOutMissingFiles(folderPath, target, FileHelpers.DefaultNonDeletePaths.Where(p => p != ".git").ToList());
+                CheckOutMissingFiles(repo, folderPath, target, FileHelpers.DefaultNonDeletePaths.Where(p => p != ".git").ToList());
             }
         }
 
@@ -221,7 +222,7 @@ namespace XStatic.Git
         /// keeps, such as <c>CNAME</c>, which hosts add to the branch (GitHub Pages writes it when a custom domain is
         /// set): one on the remote but missing locally is restored so the next commit doesn't delete it.
         /// </summary>
-        private static void CheckOutMissingFiles(string folderPath, Commit commit, IList<string> paths)
+        private static void CheckOutMissingFiles(Repository repo, string folderPath, Commit commit, IList<string> paths)
         {
             // Written directly rather than with CheckoutPaths, which treats names as patterns: restoring "[ab].html" would
             // also overwrite a generated a.html.
@@ -235,7 +236,7 @@ namespace XStatic.Git
 
                 foreach (var file in Files(entry))
                 {
-                    WriteIfMissing(folderPath, file);
+                    WriteIfMissing(repo, folderPath, file);
                 }
             }
 
@@ -244,7 +245,7 @@ namespace XStatic.Git
                 : entry.TargetType == TreeEntryTargetType.Blob ? new[] { entry } : Array.Empty<TreeEntry>();
         }
 
-        private static void WriteIfMissing(string folderPath, TreeEntry file)
+        private static void WriteIfMissing(Repository repo, string folderPath, TreeEntry file)
         {
             var segments = file.Path.Split('/');
             if (segments.Any(IsUnsafeName))
@@ -273,10 +274,19 @@ namespace XStatic.Git
 
             Directory.CreateDirectory(parent);
             var blob = (Blob)file.Target;
-            if (file.Mode == Mode.SymbolicLink && !OperatingSystem.IsWindows())
+            if (file.Mode == Mode.SymbolicLink && UsesSymbolicLinks(repo))
             {
-                File.CreateSymbolicLink(destination, blob.GetContentText());
-                return;
+                try
+                {
+                    File.CreateSymbolicLink(destination, blob.GetContentText());
+                    return;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    // Windows needs a permission to create links. Without it, do as Git does when links are turned off:
+                    // keep the link as a text file holding its target, which is still committed as a link.
+                    repo.Config.Set(SymbolicLinksKey, false, ConfigurationLevel.Local);
+                }
             }
 
             try
@@ -298,6 +308,9 @@ namespace XStatic.Git
                     | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
             }
         }
+
+        private static bool UsesSymbolicLinks(Repository repo) =>
+            repo.Config.Get<bool>(SymbolicLinksKey)?.Value ?? !OperatingSystem.IsWindows();
 
         /// <summary>True for a name that could reach outside the output folder or into its repository.</summary>
         private static bool IsUnsafeName(string name)
@@ -488,6 +501,14 @@ namespace XStatic.Git
             }
 
             var gitBranch = Commands.Checkout(repo, branch);
+
+            // Stage throws for a file that replaces a link, or the reverse. Untracked first, it is staged as a new file.
+            var typeChanges = repo.RetrieveStatus().Where(e => e.State.HasFlag(FileStatus.TypeChangeInWorkdir)).ToList();
+            if (typeChanges.Count > 0)
+            {
+                typeChanges.ForEach(e => repo.Index.Remove(e.FilePath));
+                repo.Index.Write();
+            }
 
             Commands.Stage(repo, "*");
 
