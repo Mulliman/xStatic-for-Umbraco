@@ -182,7 +182,7 @@ namespace XStatic.Core.Tests.Deploy
     [AttributeUsage(AttributeTargets.Method)]
     public sealed class GitInstalledFactAttribute : FactAttribute
     {
-        private static readonly bool CanRun = Environment.GetEnvironmentVariable("CI") == "true" || GitIsInstalled();
+        internal static readonly bool CanRun = Environment.GetEnvironmentVariable("CI") == "true" || GitIsInstalled();
 
         public GitInstalledFactAttribute()
         {
@@ -203,6 +203,19 @@ namespace XStatic.Core.Tests.Deploy
             catch (System.ComponentModel.Win32Exception)
             {
                 return false;
+            }
+        }
+    }
+
+    /// <summary>A <see cref="GitInstalledFactAttribute"/> with parameters.</summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class GitInstalledTheoryAttribute : TheoryAttribute
+    {
+        public GitInstalledTheoryAttribute()
+        {
+            if (!GitInstalledFactAttribute.CanRun)
+            {
+                Skip = "Git isn't installed, or isn't on the PATH.";
             }
         }
     }
