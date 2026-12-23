@@ -332,7 +332,7 @@ namespace XStatic.Core.Tests.Deploy
                 Commands.Stage(repo, "*");
                 var sig = new Signature("seed", "seed@example.com", DateTimeOffset.Now);
                 repo.Commit("Add notes", sig, sig);
-                repo.Network.Push(repo.Network.Remotes["origin"], "refs/heads/main:refs/heads/main");
+                repo.Network.Push(repo.Network.Remotes["origin"], repo.Head.CanonicalName + ":refs/heads/main");
             }
 
             WriteSiteFile("index.html", "home");
