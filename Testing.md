@@ -111,6 +111,16 @@ FTP opens a separate connection for each file transfer, on a "passive" port the 
 publishes that port range (21100–21110) and sets the address the server announces. Without the ports, logging in and
 creating folders work but no file can be transferred, which the deployer reports as a failed deploy.
 
+## 🌿 Git deployer
+The Git deployer is tested in the unit tests, which run in CI:
+
+- `XStatic.Core.Tests/Deploy/GitDeployerTests.cs` deploys to bare repositories on disk. It covers syncing, branches,
+  changed remotes and damaged repositories.
+- `XStatic.Core.Tests/Deploy/GitDeployerServerTests.cs` deploys over HTTP to a Git server inside the test process
+  (`GitTestServer`, which runs `git http-backend`). It covers signing in, a wrong token, server errors, someone else
+  pushing during a deploy, and a refused push. It needs Git on the PATH, but not Docker. Without Git these tests are
+  skipped, except in CI (`CI=true`), where they fail.
+
 ## 🤖 Continuous Integration
 | Workflow | When | What |
 |----------|------|------|
