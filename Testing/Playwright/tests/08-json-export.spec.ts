@@ -54,10 +54,10 @@ test.describe.serial('JSON export', () => {
         }
     });
 
-    test.afterAll(async ({ browser }) => {
+    test.afterAll(async ({ browser, baseURL }) => {
         const page = await browser.newPage({
             storageState: path.join(__dirname, '..', 'playwright/.auth/user.json'),
-            baseURL: 'https://localhost:5000',
+            baseURL,
             ignoreHTTPSErrors: true,
         });
         try {

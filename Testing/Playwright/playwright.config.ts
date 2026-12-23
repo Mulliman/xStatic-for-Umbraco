@@ -35,8 +35,8 @@ export default defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: 'https://localhost:5000',
+    /* The Umbraco site to test. Set XSTATIC_BASE_URL when it isn't on port 5000. */
+    baseURL: process.env.XSTATIC_BASE_URL || 'https://localhost:5000',
     ignoreHTTPSErrors: true,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
@@ -127,6 +127,8 @@ export default defineConfig({
       // The secret-reference test skips itself unless the FTP or Netlify deployer is installed.
       ['chromium-deploy-errors-secrets', /15-deploy-errors-and-secrets\.spec\.ts/],
       ['chromium-host-site-smoke', /16-host-site-smoke\.spec\.ts/],
+      // Skips itself unless the Docker Git server in Testing/Git is running.
+      ['chromium-git', /17-git-deploy\.spec\.ts/],
     ].map(([name, testMatch]) => ({
       name: name as string,
       testMatch: testMatch as RegExp,

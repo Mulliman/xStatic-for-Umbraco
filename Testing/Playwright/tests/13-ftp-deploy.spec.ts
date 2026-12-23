@@ -86,12 +86,12 @@ test.describe.serial('FTP deploy', () => {
         expect(fs.existsSync(path.join(remoteSite, 'deleted-page.html')), 'files no longer in the site are removed').toBeFalsy();
     });
 
-    test.afterAll(async ({ browser }) => {
+    test.afterAll(async ({ browser, baseURL }) => {
         if (!(await ftpServerIsRunning())) return;
 
         const page = await browser.newPage({
             storageState: path.join(__dirname, '..', 'playwright/.auth/user.json'),
-            baseURL: 'https://localhost:5000',
+            baseURL,
             ignoreHTTPSErrors: true,
         });
         try {
