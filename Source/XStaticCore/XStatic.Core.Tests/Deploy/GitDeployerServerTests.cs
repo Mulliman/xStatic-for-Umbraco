@@ -118,9 +118,38 @@ namespace XStatic.Core.Tests.Deploy
             Assert.Equal("readme", RemoteFile("README.md"));
         }
 
-        [GitInstalledFact]
-        public async Task FirstDeploy_KeepsRemoteLinksAndExecutableFilesAsTheyAre()
+        /// <summary>
+        /// Starts the output folder's repository with Git's core.symlinks setting on or off, whatever this machine uses.
+        /// </summary>
+        private void InitSiteRepository(bool symbolicLinks)
         {
+            Repository.Init(_site);
+            using var repo = new Repository(_site);
+            repo.Config.Set("core.symlinks", symbolicLinks, ConfigurationLevel.Local);
+        }
+
+        [GitInstalledTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task GeneratedFileInPlaceOfARemoteLink_IsPublished(bool symbolicLinks)
+        {
+            CommitOnRemote("latest", "README.md", Mode.SymbolicLink);
+            InitSiteRepository(symbolicLinks);
+            File.WriteAllText(Path.Combine(_site, "latest"), "generated");
+
+            var result = await NewDeployer().DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString());
+            Assert.Equal("generated", RemoteFile("latest"));
+            Assert.Equal("readme", RemoteFile("README.md"));
+        }
+
+        [GitInstalledTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task FirstDeploy_KeepsRemoteLinksAndExecutableFilesAsTheyAre(bool symbolicLinks)
+        {
+            InitSiteRepository(symbolicLinks);
             CommitOnRemote("tools/build.sh", "#!/bin/sh\n", Mode.ExecutableFile);
             CommitOnRemote("latest", "README.md", Mode.SymbolicLink);
 
