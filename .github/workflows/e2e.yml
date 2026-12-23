@@ -4,7 +4,7 @@ name: "E2E (Playwright)"
 # https://localhost:5000 and runs the Playwright suite in Testing/Playwright against it.
 # Only called by release.yml (a v* tag or its manual dry run), so it gates publishing, not PRs.
 # The Umbraco version comes from XStatic.Core.csproj, so each branch tests against its own Umbraco major.
-# Spec 13 (FTP) skips itself here: it needs the Docker FTP server, which Windows runners can't run.
+# Specs 13 (FTP) and 17 (Git) skip themselves here: they need Docker servers, which Windows runners can't run.
 
 on:
   workflow_call:

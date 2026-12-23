@@ -87,9 +87,9 @@ test.describe.serial('Issue 77 - Missing asset path is reported', () => {
         await expect(row.getByRole('button', { name: 'Clean' })).toBeVisible({ timeout: 30000 });
     });
 
-    test.afterAll(async ({ browser }) => {
+    test.afterAll(async ({ browser, baseURL }) => {
         const context = await browser.newContext({
-            baseURL: 'https://localhost:5000',
+            baseURL,
             ignoreHTTPSErrors: true,
             storageState: 'playwright/.auth/user.json',
         });

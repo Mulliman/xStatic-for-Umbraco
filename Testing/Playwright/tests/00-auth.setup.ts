@@ -4,7 +4,7 @@ const authFile = 'playwright/.auth/user.json';
 
 setup('authenticate', async ({ page }) => {
   // 1. Go to login
-  await page.goto('https://localhost:5000/umbraco/login');
+  await page.goto('/umbraco/login');
   
   // 2. Fill credentials
   await page.getByLabel('EmailE-mail').fill('admin@admin.com');

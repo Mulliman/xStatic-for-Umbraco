@@ -82,6 +82,8 @@ These create and remove their own data, so they only depend on the login:
 - `15-deploy-errors-and-secrets.spec.ts`: a failed deploy is reported as failed and doesn't update the last deploy;
   password fields recommend secret references and save only the reference; every field of a site's Edit dialog is
   saved.
+- `17-git-deploy.spec.ts`: deploys through the backoffice to the Docker Git server: a first deploy, a deploy after someone
+  else pushed, and a refused push. Skipped unless that server is running; see [Git deployer](#-git-deployer).
 
 ## 📡 FTP deployer
 The FTP deployer is tested in two ways.
@@ -111,13 +113,42 @@ FTP opens a separate connection for each file transfer, on a "passive" port the 
 publishes that port range (21100–21110) and sets the address the server announces. Without the ports, logging in and
 creating folders work but no file can be transferred, which the deployer reports as a failed deploy.
 
+## 🌿 Git deployer
+The Git deployer is tested in two ways.
+
+**In the unit tests (runs in CI):**
+
+- `XStatic.Core.Tests/Deploy/GitDeployerTests.cs` deploys to bare repositories on disk. It covers syncing, branches,
+  changed remotes and damaged repositories.
+- `XStatic.Core.Tests/Deploy/GitDeployerServerTests.cs` deploys over HTTP to a Git server inside the test process
+  (`GitTestServer`, which runs `git http-backend`). It covers signing in, a wrong token, server errors, someone else
+  pushing during a deploy, and a refused push. It needs Git on the PATH, but not Docker. Without Git these tests are
+  skipped, except in CI (`CI=true`), where they fail.
+
+**Against a real Git server in Docker (by hand).** `Testing/Git/docker-compose.yml` runs Gitea:
+
+```powershell
+docker compose -f Testing/Git/docker-compose.yml up -d --wait
+```
+
+Then run the Playwright spec, which creates its own repository, deploys to it through the backoffice and deletes it:
+
+```powershell
+npx playwright test --project=chromium-git
+```
+
+The test site needs the Git deployer installed (`setup-local-instance.ps1 -IncludeAllExtensions`). To deploy by hand,
+sign in at http://localhost:3300 (Username `xstest`, Password `xstestpw`), create a repository, and use
+`http://localhost:3300/xstest/<repository>.git` as the Remote URL with the same username and password. Stop the server and
+delete its repositories with `docker compose -f Testing/Git/docker-compose.yml down -v`.
+
 ## 🤖 Continuous Integration
 | Workflow | When | What |
 |----------|------|------|
 | `ci.yml` | Every PR, and every push to `master` / `feature/**` / `lts/**` | Runs `test.yml`, packs a preview with `pack.yml`, and pushes it to the repo's GitHub Packages feed. On PRs it also comments with install instructions. |
 | `release.yml` | A `v*` tag (create a GitHub Release with a new tag), or a manual dry run | Runs `test.yml` and `e2e.yml`, packs at the tag's version, and pushes to nuget.org via Trusted Publishing. A failing E2E run stops the release. |
 | `test.yml` | Reusable | Builds the solution, runs unit and integration tests (SQLite), and type-checks and builds the client. Playwright isn't run here. |
-| `e2e.yml` | Reusable, called only by `release.yml` | Creates a throwaway Umbraco site (version from `XStatic.Core.csproj`) with `setup-local-instance.ps1 -IncludeAllExtensions`, starts it on `https://localhost:5000` and runs the Playwright suite. Spec 13 (FTP) skips itself. The report, traces and site logs are uploaded as artifacts. |
+| `e2e.yml` | Reusable, called only by `release.yml` | Creates a throwaway Umbraco site (version from `XStatic.Core.csproj`) with `setup-local-instance.ps1 -IncludeAllExtensions`, starts it on `https://localhost:5000` and runs the Playwright suite. Specs 13 (FTP) and 17 (Git) skip themselves. The report, traces and site logs are uploaded as artifacts. |
 | `codeql.yml` | Every PR, pushes to `master` / `feature/**` / `lts/**`, and weekly | CodeQL security scan of the C#, TypeScript and workflow files, without building. Results go to Security → Code scanning. Exclusions are in `.github/codeql/codeql-config.yml`. |
 | `dependabot-automerge.yml` | Dependabot PRs | Turns on auto-merge for minor and patch updates, so they merge once the required checks pass. Major updates are left for review. |
 | `pack.yml` | Reusable | Builds the client and packs all 9 packages at one version, uploaded as the `nuget-packages` artifact. |
@@ -170,7 +201,7 @@ Running this will launch a watcher for the **xStatic14.Client** assets (Vite/TS)
 ---
 
 ## 💡 Troubleshooting
-- **Port 5000 Conflicts**: If port 5000 is occupied, use the `-Port` parameter in setup scripts and update `baseURL` in `playwright.config.ts`.
+- **Port 5000 Conflicts**: If port 5000 is occupied, use the `-Port` parameter in setup scripts and set `XSTATIC_BASE_URL` (for example `https://localhost:5010`) when running Playwright.
 - **HTTPS Errors**: Playwright is set to `ignoreHTTPSErrors: true` to bypass local certificate warnings.
 - **Login Failures**: If the `00-auth` setup fails, check that your instance's admin user matches the credentials in the script.
 - **Unique IDs**: Tests use a `TEST_RUN_ID` (stored in `tests/test-data.ts`) to name sites and actions, preventing conflicts if tests are run repeatedly without cleanup.
