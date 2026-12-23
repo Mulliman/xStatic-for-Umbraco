@@ -1,6 +1,6 @@
 The Git deployer commits your generated site to a Git repository and pushes it to a remote, such as GitHub. A host that builds from Git (GitHub Pages, Netlify, Cloudflare Pages, Azure Static Web Apps and similar) then publishes it. This page is for site builders, with a full GitHub Pages walkthrough.
 
-Read the [limitations](#limitations-and-gotchas) before you commit to this route. The Git deployer is deliberately simple: it clones once, then only commits and pushes.
+Read the [limitations](#limitations-and-gotchas) before you commit to this route. Before each deploy, the Git deployer brings its copy of the repository up to date with the remote, then commits your generated site and pushes it.
 
 ## At a glance
 
@@ -13,7 +13,7 @@ Read the [limitations](#limitations-and-gotchas) before you commit to this route
 | Fields | **Remote URL**, **Email**, **Username**, **Password / Personal Access Token**, **Branch** |
 | Library used | LibGit2Sharp 0.32.0, so you don't need Git installed on the server |
 | Where the local repository lives | Inside the site's output folder, `umbraco/Data/xStatic/output/<site id>` |
-| Pulls or merges remote changes | **No** |
+| Brings its copy up to date before each deploy | **Yes**, without merging: what's in the output folder is what gets published |
 
 ## Install
 
@@ -28,7 +28,7 @@ Use the same version as your other xStatic packages (see [Installation](Installa
 This takes about fifteen minutes. The same steps work for any remote that accepts a username and token over HTTPS; only the token and branch settings differ.
 
 1. **Create an empty repository on GitHub.** For a site at `https://<your-name>.github.io/` the repository must be called `<your-name>.github.io`. For any other repository the site is served from `https://<your-name>.github.io/<repository>/`, which xStatic doesn't handle without extra work (see [Hosting under a sub-path](#hosting-under-a-sub-path)). Using your own domain avoids the problem.
-2. **Set up Pages and your custom domain now, before the first deploy.** In the repository's **Settings** then **Pages**, choose the branch and the `/ (root)` folder to publish from. If you use a custom domain, enter it here. GitHub saves it as a file called `CNAME` in the branch. Do this first, because xStatic never pulls: if GitHub changes the branch after xStatic has cloned it, the next deploy fails (see [Limitations](#limitations-and-gotchas)). GitHub may want at least one commit before Pages can be configured; add a README through the GitHub website if so.
+2. **Set up Pages and your custom domain now, before the first deploy.** In the repository's **Settings** then **Pages**, choose the branch and the `/ (root)` folder to publish from. If you use a custom domain, enter it here. GitHub saves it as a file called `CNAME` in the branch. Doing it first is simplest. If you set it up later, xStatic keeps the `CNAME` file GitHub adds (see [What happens during a deploy](#what-happens-during-a-deploy)). GitHub may want at least one commit before Pages can be configured; add a README through the GitHub website if so.
 3. **Create a personal access token.** In GitHub, go to **Settings**, **Developer settings**, **Personal access tokens** and create a fine-grained token that can access only this repository, with **Contents** set to **Read and write**. Copy it. The backoffice shows the same advice under the password field ("You need to use PAT for a GitHub repository, assign `Contents` permission when creating it.").
 4. **Create the deployment target.** Open **xStatic** then **Deployment Targets**, press **Manually Configure New Deployment Target** and fill in the form:
 
@@ -44,14 +44,14 @@ This takes about fifteen minutes. The same steps work for any remote that accept
 
    Press **Submit**.
 5. **Attach it to your site.** On the **xStatic Sites** dashboard press **Edit**, choose the target in **Deployment Target** and submit. Fill in **Asset Paths** so your CSS, JavaScript and images are part of the output (see [Asset paths](Asset-Paths.md)), and set **Target Hostname** if your custom domain differs from the local address you generate from (see [Sites](Sites.md)).
-6. Press **Generate**, then **Deploy**, then confirm. The first deploy clones the repository, so it takes longer than later ones.
+6. Press **Generate**, then **Deploy**, then confirm. The first deploy downloads the repository's history, so it takes longer than later ones.
 7. Look at the repository on GitHub. There is a commit called `xStatic build <date time>` containing your site. GitHub Pages publishes it within a minute or two.
 
 ### Branch
 
 - **Use the repository's default branch** (usually `main`). That always works.
 - **A new branch name** such as `gh-pages` also works. xStatic creates it from the default branch (so it starts with whatever is on the default branch) and pushes it without touching the default branch.
-- **An existing branch that isn't the default usually fails.** xStatic's clone checks out only the default branch, then it creates its own local branch with the name you gave, based on the default branch, and pushes it. If the branch already exists on the remote with commits that the default branch doesn't have, Git refuses the push (`cannot push non-fastforwardable reference`). Pick the default branch, a new branch name, or make the branch you want the default.
+- **An existing branch that isn't the default** works too. xStatic picks up from that branch, so the push is never rejected.
 
 ## What happens during a deploy
 
@@ -60,36 +60,37 @@ This takes about fifteen minutes. The same steps work for any remote that accept
 ```mermaid
 flowchart TD
     A[Deploy] --> B{Is the output folder<br/>already a Git repository?}
-    B -- "No, first deploy" --> C[Move the generated site to ID_temp]
-    C --> D[Clone Remote URL into the output folder]
-    D -->|clone fails| E[Put the site back and report the error]
-    D -->|clone works| F[Copy the generated site over the clone,<br/>delete ID_temp]
-    B -- Yes --> G
-    F --> G{Repository has<br/>any branches?}
-    G -- No, empty remote --> H[Create an initial commit<br/>xStatic init]
-    G -- Yes --> I
-    H --> I[Create the branch if missing and check it out]
-    I --> J[Stage everything<br/>additions, changes and deletions]
-    J --> K{Anything changed?}
-    K -- Yes --> L["Commit xStatic build yyyy-MM-dd HH:mm"]
-    K -- No --> M
-    L --> M[Push the branch to origin]
+    B -- "No, first deploy" --> C[Create a repository there<br/>without moving any files]
+    B -- Yes --> D
+    C --> D[Fetch from Remote URL]
+    D -->|fails| R[Wait and try again, twice.<br/>Before the last try, replace a<br/>repository that can't be read]
+    R --> D
+    D --> E[Point Branch at the remote's branch.<br/>Your generated files are not touched]
+    E --> F[Stage everything<br/>additions, changes and deletions]
+    F --> G{Anything changed?}
+    G -- Yes --> H["Commit xStatic build yyyy-MM-dd HH:mm"]
+    G -- No --> I
+    H --> I[Push the branch to origin]
 ```
 
 In words:
 
-1. The **output folder is the repository**. There is no separate local clone. On the first deploy xStatic moves the generated site to `<output folder>_temp`, clones your remote into the output folder, copies the generated files over the clone, then deletes the temporary folder. If the clone fails (wrong URL, credentials, network), your generated site is put back and the error is reported. This was fixed in 17.3.0 and 18.0.0; in earlier releases, including the betas, a failed clone left the site stranded in the `_temp` folder.
-2. If the remote is empty, there are no branches yet, so xStatic makes a commit called `xStatic init` first.
-3. The branch you named is created if needed and checked out.
-4. Everything is staged, so new, changed and deleted files are all included. A commit called `xStatic build 2026-11-21 14:30` is made only if something changed.
-5. The branch is pushed to `origin`, signed in with **Username** and the token. It pushes even when there was nothing new to commit.
-6. Success is `Git branch committed and pushed to remote.`. Any exception becomes `Error deploying site using Git.` with the exception attached.
+1. The **output folder is the repository**. There is no separate local clone. On the first deploy xStatic creates a repository in the output folder around your generated files, without moving them.
+2. Before every deploy xStatic fetches from **Remote URL** and points your branch at the remote's copy of it. Only Git's record of the branch moves; your generated files stay as they are. So the commit it makes next is exactly the difference between the remote and your generated site, and the push is never rejected because the remote moved on (another server deployed, or someone edited the branch).
+3. If **Branch** doesn't exist on the remote yet, it starts from the remote's default branch. If the remote is empty, xStatic makes a commit called `xStatic init` first.
+4. On the first deploy, and after a damaged repository is replaced, files on the remote that your generated site doesn't have (a README, say) are kept, as a clone would. After that the output folder decides: a file that isn't in it is deleted from the branch. The exception is `CNAME`: if the remote has one and the output folder doesn't (GitHub Pages adds it when you set a custom domain), it's restored first.
+5. If the fetch fails, xStatic waits 2 seconds and tries again, then 5 seconds and tries once more. Before that last try, a repository that can no longer be read (a damaged file in `.git`, for example after a server ran out of disk) is moved aside next to the output folder and a new one is started. A repository that's fine is never replaced, so an unreachable remote doesn't cost you the history.
+6. Everything is staged, so new, changed and deleted files are all included. A commit called `xStatic build 2026-11-21 14:30` is made only if something changed.
+7. The branch is pushed to `origin`, signed in with **Username** and the token. It pushes even when there was nothing new to commit.
+8. Success is `Git branch committed and pushed to remote.`. Any exception becomes `Error deploying site using Git.` with the exception attached.
+
+If you change **Remote URL**, the next deploy uses the new address.
 
 The commit author and committer are **Username** and **Email**. xStatic doesn't use your global Git configuration.
 
 ## Files that must survive "Clean"
 
-The **Clean** button on a site empties the output folder, which here is also your working copy. xStatic keeps a short list of files and folders when it cleans. By default that is **`.git`** and **`CNAME`**, so the repository isn't wiped (which would force a fresh clone) and your custom domain file survives.
+The **Clean** button on a site empties the output folder, which here is also your working copy. xStatic keeps a short list of files and folders when it cleans. By default that is **`.git`** and **`CNAME`**, so the repository isn't wiped (which would make the next deploy download its history again) and your custom domain file survives.
 
 If you want other files to be kept, list them under `XStatic:DoNotDeletePaths` in `appsettings.json`:
 
@@ -112,12 +113,10 @@ The same setting is described in [Configuration](Configuration.md), along with t
 
 ## Limitations and gotchas
 
-- **No pull or merge.** After the first clone, xStatic only commits and pushes. If anyone changes the remote branch, including GitHub when you add a custom domain or edit a file in the web interface, the next deploy fails as a non-fast-forward push. To recover, either fix the repository by hand (it is in the output folder; use `git pull` there), or delete the `.git` folder inside the output folder so the next deploy clones again.
-- **Changing the Remote URL later doesn't move the repository.** The clone keeps its original `origin`. To change remote, delete the `.git` folder in the output folder (or create a new site) and deploy again.
+- **Changes made on the remote are replaced, not merged.** xStatic publishes what's in the output folder. If someone edits a file on the branch directly, the next deploy puts back the generated version (and removes files the site doesn't have, apart from `CNAME`). Make lasting changes in Umbraco, or keep files with `DoNotDeletePaths`.
 - **Hosting under a sub-path** is not handled for you. See [below](#hosting-under-a-sub-path).
 - **A token typed into the field is stored in plain text** in the xStatic database and is visible to the `xStaticAdmin` group through the backoffice API. Type `${env:XSTATIC_GIT_TOKEN}` instead and keep the token in an environment variable ([Secrets and environment variables](Secrets-and-Environment-Variables.md)). If you put the token in the **Remote URL** (`https://user:token@host/...`), use a reference there too; xStatic replaces the credentials with `***` in Git error messages. Use a fine-grained token restricted to one repository, and rotate it if it leaks. See [User groups and security](User-Groups-and-Security.md).
 - **Disk space.** The output folder holds both your files and the full repository history, so it is larger than for other deployers.
-- **First deploy moves your generated site.** While it runs, the files are briefly in `<output folder>_temp`. Don't press **Generate** or **Clean** during a first deploy.
 - **A deploy that fails can still look fine in the dashboard.** "Last deployed" is updated either way and the Sites dashboard doesn't display the deployer's message. Check the Umbraco log for `Error deploying site using Git.`
 - **Only HTTPS with a username and token** is supported. SSH remotes and keys are not.
 
@@ -132,8 +131,8 @@ The options are to use a custom domain or a `<your-name>.github.io` repository (
 | Symptom | Likely cause and fix |
 |---------|----------------------|
 | `Error deploying site using Git.` with an authentication or 403 error | The token is wrong, expired, or lacks **Contents** read and write, or the **Username** is wrong. Create a new token and edit the target. |
-| `cannot push non-fastforwardable reference` | The remote has commits xStatic doesn't have (someone edited it), or **Branch** names an existing branch that isn't the default. See [Branch](#branch) and the first limitation above. |
-| Clone errors on the first deploy (repository not found, authentication failed) | The **Remote URL** is mistyped, the token can't see the repository, or the server can't reach the remote. Your generated site is kept. |
+| `cannot push non-fastforwardable reference` | Something pushed to the branch between xStatic's fetch and its push. Deploy again. |
+| Fetch errors (repository not found, authentication failed) | The **Remote URL** is mistyped, the token can't see the repository, or the server can't reach the remote. xStatic tries three times; your generated site and the repository are kept. |
 | Every deploy takes as long as the first | `.git` is being deleted. If you set `DoNotDeletePaths`, include `.git`. |
 | A page I deleted is still on the site | Press **Clean**, then **Generate** and **Deploy**. |
 | The custom domain disappears after a deploy | `CNAME` isn't in `DoNotDeletePaths`, so **Clean** removed it and the next deploy deleted it from the repo. Add it back (and to the list). |
