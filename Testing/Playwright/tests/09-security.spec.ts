@@ -33,12 +33,12 @@ const endpoints: Array<[method: 'GET' | 'POST' | 'DELETE', path: string]> = [
 ];
 
 test.describe('API security', () => {
-    test('Every xStatic endpoint rejects anonymous requests with 401', async () => {
+    test('Every xStatic endpoint rejects anonymous requests with 401', async ({ baseURL }) => {
         // The test runner applies the project's storageState (the signed-in cookie) to request.newContext() too, so
         // pass an empty one explicitly. Without this the test passes on bearer-token backoffices and fails on cookie
         // ones for the wrong reason.
         const anonymous = await request.newContext({
-            baseURL: 'https://localhost:5000',
+            baseURL,
             ignoreHTTPSErrors: true,
             storageState: { cookies: [], origins: [] },
         });

@@ -14,6 +14,12 @@ namespace XStatic.Git
     public class GitDeployer : IDeployer
     {
         public const string DeployerKey = "git";
+
+        /// <summary>Set in the repository's own config until its first sync with the remote has finished.</summary>
+        private const string FirstSyncPendingKey = "xstatic.firstsyncpending";
+        private const string SymbolicLinksKey = "core.symlinks";
+        private const string TrackingPrefix = "refs/remotes/origin/";
+
         private readonly string _remoteUrl;
         private readonly string _email;
         private readonly string _username;
@@ -99,24 +105,46 @@ namespace XStatic.Git
         private void SyncOnce(string folderPath, string branch)
         {
             Directory.CreateDirectory(folderPath);
-            var isNew = !Repository.IsValid(folderPath);
-            if (isNew)
+            var isCreated = !Repository.IsValid(folderPath);
+            if (isCreated)
             {
                 Repository.Init(folderPath);
             }
 
             using var repo = new Repository(folderPath);
+            if (isCreated)
+            {
+                repo.Config.Set(FirstSyncPendingKey, true, ConfigurationLevel.Local);
+            }
 
             // The Remote URL can be changed in the backoffice; follow it.
             var remote = repo.Network.Remotes["origin"];
             if (remote == null)
             {
+                repo.Config.Set(FirstSyncPendingKey, true, ConfigurationLevel.Local);
                 remote = repo.Network.Remotes.Add("origin", _remoteUrl);
             }
             else if (!string.Equals(remote.Url, _remoteUrl, StringComparison.Ordinal))
             {
+                if (!IsSameRepository(remote.Url, _remoteUrl))
+                {
+                    repo.Config.Set(FirstSyncPendingKey, true, ConfigurationLevel.Local);
+                }
+
                 repo.Network.Remotes.Update("origin", r => r.Url = _remoteUrl);
                 remote = repo.Network.Remotes["origin"];
+            }
+
+            // Forget branches the remote no longer has. Fetch's own pruning runs after it writes the new refs, which is too
+            // late when "pages" was replaced by "pages/live": Git can't store both.
+            var remoteRefs = repo.Network.ListReferences(remote, Credentials).ToList();
+            var remoteNames = remoteRefs.Select(r => r.CanonicalName).ToHashSet(StringComparer.Ordinal);
+            foreach (var tracking in repo.Refs.Where(r => r.CanonicalName.StartsWith(TrackingPrefix, StringComparison.Ordinal)).ToList())
+            {
+                if (!remoteNames.Contains("refs/heads/" + tracking.CanonicalName.Substring(TrackingPrefix.Length)))
+                {
+                    repo.Refs.Remove(tracking);
+                }
             }
 
             var fetchOptions = new FetchOptions { CredentialsProvider = Credentials };
@@ -131,9 +159,10 @@ namespace XStatic.Git
             {
                 // A branch the remote doesn't have yet starts from the remote's default branch, as it did when the
                 // repository was cloned. An empty remote has neither: the first commit then starts the branch.
-                target = RemoteDefaultBranchTip(repo, remote);
+                target = RemoteDefaultBranchTip(repo, remoteRefs);
                 if (target == null)
                 {
+                    repo.Config.Unset(FirstSyncPendingKey, ConfigurationLevel.Local);
                     return;
                 }
             }
@@ -144,11 +173,14 @@ namespace XStatic.Git
             }
 
             repo.Reset(ResetMode.Mixed, target);
-            if (isNew)
+            if (repo.Config.Get<bool>(FirstSyncPendingKey, ConfigurationLevel.Local)?.Value == true)
             {
-                // A new repository behaves as the clone it replaces did: files on the remote that the generated site
-                // doesn't have (a README, say) stay. After that, the output folder decides, as it always has.
+                // The first sync with a remote behaves as the clone it replaces did: files on the remote that the
+                // generated site doesn't have (a README, say) stay. After that, the output folder decides, as it always
+                // has. The setting is only cleared once they are written, so a failed attempt can't lead to the next one
+                // deleting them from the remote.
                 CheckOutMissingFiles(repo, folderPath, target, target.Tree.Select(e => e.Path).ToList());
+                repo.Config.Unset(FirstSyncPendingKey, ConfigurationLevel.Local);
             }
             else
             {
@@ -156,9 +188,23 @@ namespace XStatic.Git
             }
         }
 
-        private Commit RemoteDefaultBranchTip(Repository repo, Remote remote)
+        /// <summary>
+        /// True when two URLs differ at most in their credentials, so replacing a token held in the Remote URL isn't
+        /// treated as a move to another repository.
+        /// </summary>
+        private static bool IsSameRepository(string first, string second)
         {
-            var head = repo.Network.ListReferences(remote, Credentials)
+            return string.Equals(WithoutCredentials(first), WithoutCredentials(second), StringComparison.Ordinal);
+
+            static string WithoutCredentials(string url) =>
+                Uri.TryCreate(url, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.UserInfo)
+                    ? uri.GetComponents(UriComponents.AbsoluteUri & ~UriComponents.UserInfo, UriFormat.UriEscaped)
+                    : url;
+        }
+
+        private static Commit RemoteDefaultBranchTip(Repository repo, IEnumerable<Reference> remoteRefs)
+        {
+            var head = remoteRefs
                 .OfType<SymbolicReference>()
                 .FirstOrDefault(r => r.CanonicalName == "HEAD");
             var name = head?.TargetIdentifier;
@@ -178,7 +224,8 @@ namespace XStatic.Git
         /// </summary>
         private static void CheckOutMissingFiles(Repository repo, string folderPath, Commit commit, IList<string> paths)
         {
-            var missing = new List<string>();
+            // Written directly rather than with CheckoutPaths, which treats names as patterns: restoring "[ab].html" would
+            // also overwrite a generated a.html.
             foreach (var path in paths)
             {
                 var entry = commit[path];
@@ -187,17 +234,93 @@ namespace XStatic.Git
                     continue;
                 }
 
-                missing.AddRange(Files(entry).Where(f => !File.Exists(Path.Combine(folderPath, f))));
+                foreach (var file in Files(entry))
+                {
+                    WriteIfMissing(repo, folderPath, file);
+                }
             }
 
-            if (missing.Count > 0)
-            {
-                repo.CheckoutPaths(commit.Sha, missing, new CheckoutOptions { CheckoutModifiers = CheckoutModifiers.Force });
-            }
-
-            static IEnumerable<string> Files(TreeEntry entry) => entry.TargetType == TreeEntryTargetType.Tree
+            static IEnumerable<TreeEntry> Files(TreeEntry entry) => entry.TargetType == TreeEntryTargetType.Tree
                 ? ((Tree)entry.Target).SelectMany(Files)
-                : entry.TargetType == TreeEntryTargetType.Blob ? new[] { entry.Path } : Array.Empty<string>();
+                : entry.TargetType == TreeEntryTargetType.Blob ? new[] { entry } : Array.Empty<TreeEntry>();
+        }
+
+        private static void WriteIfMissing(Repository repo, string folderPath, TreeEntry file)
+        {
+            var segments = file.Path.Split('/');
+            if (segments.Any(IsUnsafeName))
+            {
+                // Git refuses to check these out too.
+                throw new XStaticException($"The remote has a file that can't be written to the output folder: {file.Path}");
+            }
+
+            // A generated file in place of one of the remote's folders wins, and nothing is written through a link.
+            var parent = folderPath;
+            foreach (var segment in segments.Take(segments.Length - 1))
+            {
+                parent = Path.Combine(parent, segment);
+                if (File.Exists(parent) || new DirectoryInfo(parent).LinkTarget != null)
+                {
+                    return;
+                }
+            }
+
+            // So does a generated folder in place of one of the remote's files.
+            var destination = Path.Combine(parent, segments[^1]);
+            if (File.Exists(destination) || Directory.Exists(destination) || new FileInfo(destination).LinkTarget != null)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(parent);
+            var blob = (Blob)file.Target;
+            if (file.Mode == Mode.SymbolicLink && UsesSymbolicLinks(repo))
+            {
+                try
+                {
+                    File.CreateSymbolicLink(destination, blob.GetContentText());
+                    return;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    // Windows needs a permission to create links. Without it, do as Git does when links are turned off:
+                    // keep the link as a text file holding its target, which is still committed as a link.
+                    repo.Config.Set(SymbolicLinksKey, false, ConfigurationLevel.Local);
+                }
+            }
+
+            try
+            {
+                using var content = blob.GetContentStream();
+                using var output = new FileStream(destination, FileMode.CreateNew);
+                content.CopyTo(output);
+            }
+            catch
+            {
+                // Half a file would look like a generated one to the next attempt, and be published.
+                File.Delete(destination);
+                throw;
+            }
+
+            if (file.Mode == Mode.ExecutableFile && !OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(destination, File.GetUnixFileMode(destination)
+                    | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+            }
+        }
+
+        private static bool UsesSymbolicLinks(Repository repo) =>
+            repo.Config.Get<bool>(SymbolicLinksKey)?.Value ?? !OperatingSystem.IsWindows();
+
+        /// <summary>True for a name that could reach outside the output folder or into its repository.</summary>
+        private static bool IsUnsafeName(string name)
+        {
+            // Windows ignores trailing dots and spaces, and GIT~1 is the short name of .git.
+            var trimmed = name.TrimEnd('.', ' ');
+            return trimmed.Length == 0
+                || trimmed.Equals(".git", StringComparison.OrdinalIgnoreCase)
+                || trimmed.Equals("git~1", StringComparison.OrdinalIgnoreCase)
+                || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0;
         }
 
         /// <summary>True when there is no repository yet, or the one there can be opened and every ref read.</summary>
@@ -379,6 +502,14 @@ namespace XStatic.Git
 
             var gitBranch = Commands.Checkout(repo, branch);
 
+            // Stage throws for a file that replaces a link, or the reverse. Untracked first, it is staged as a new file.
+            var typeChanges = repo.RetrieveStatus().Where(e => e.State.HasFlag(FileStatus.TypeChangeInWorkdir)).ToList();
+            if (typeChanges.Count > 0)
+            {
+                typeChanges.ForEach(e => repo.Index.Remove(e.FilePath));
+                repo.Index.Write();
+            }
+
             Commands.Stage(repo, "*");
 
             if (repo.RetrieveStatus().IsDirty)
@@ -391,7 +522,16 @@ namespace XStatic.Git
             Remote remote = repo.Network.Remotes["origin"];
             var options = new PushOptions();
             options.CredentialsProvider = (_url, _user, _cred) => new UsernamePasswordCredentials { Username = _username, Password = _password };
+
+            // A server can accept the push but refuse the branch (a protected branch, say). That isn't thrown.
+            var refusals = new List<string>();
+            options.OnPushStatusError = e => refusals.Add($"{e.Reference}: {e.Message}");
             repo.Network.Push(remote, gitBranch.CanonicalName, options);
+
+            if (refusals.Count > 0)
+            {
+                throw new XStaticException("The remote refused the push. " + string.Join("; ", refusals));
+            }
         }
 
         private Signature GetSignature()
