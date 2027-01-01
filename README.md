@@ -22,6 +22,7 @@
   <a href="https://www.nuget.org/packages/xstatic/"><img src="https://img.shields.io/nuget/v/xstatic.svg" alt="NuGet"></a>
   <a href="https://umbraco.com"><img src="https://img.shields.io/badge/Umbraco-17%20%7C%2018%20%7C%2019-6c3673.svg" alt="Umbraco 17, 18 and 19"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Mulliman/xStatic-for-Umbraco"><img src="https://api.scorecard.dev/projects/github.com/Mulliman/xStatic-for-Umbraco/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/18418"><img src="https://www.bestpractices.dev/projects/18418/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://github.com/Mulliman/xStatic-for-Umbraco/actions/workflows/codeql.yml"><img src="https://github.com/Mulliman/xStatic-for-Umbraco/actions/workflows/codeql.yml/badge.svg?branch=master" alt="CodeQL"></a>
 </p>
 
