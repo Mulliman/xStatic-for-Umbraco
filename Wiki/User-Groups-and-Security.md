@@ -71,7 +71,10 @@ flowchart TD
     F --> G
 ```
 
-The handler is safe to run on every start. If SQLite reports a locked table it retries up to three times, a second apart. Any other failure is logged and rethrown.
+The handler is safe to run on every start. If SQLite reports that the database or a table is locked, it retries up to
+three times for each group, a second apart, and carries on from whatever was already done. If a group still can't be
+set up, or something else goes wrong, xStatic logs the error and moves on to the other group. Restart the site to try
+again.
 
 ### Who gets added
 
