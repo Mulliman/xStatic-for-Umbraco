@@ -70,10 +70,10 @@ namespace XStatic.Core.Tests.Deploy
             }
         }
 
-        private TestDeployer NewDeployer(string password = GitTestServer.Password, Action? afterSync = null)
+        private TestDeployer NewDeployer(string password = GitTestServer.Password, Action? afterSync = null, string? url = null)
             => new(new Dictionary<string, string>
             {
-                [GitDeployerDefinition.FieldNames.RemoteUrl] = _server.UrlOf(RepositoryName),
+                [GitDeployerDefinition.FieldNames.RemoteUrl] = url ?? _server.UrlOf(RepositoryName),
                 [GitDeployerDefinition.FieldNames.Email] = "xstatic@example.com",
                 [GitDeployerDefinition.FieldNames.Username] = GitTestServer.Username,
                 [GitDeployerDefinition.FieldNames.Password] = password,
@@ -220,6 +220,37 @@ namespace XStatic.Core.Tests.Deploy
             Assert.False(result.WasSuccessful);
             Assert.Contains("refs/heads/main", result.Exception?.Message);
             Assert.Null(RemoteFile("index.html"));
+        }
+
+        [GitInstalledFact]
+        public async Task ChangingOnlyTheCredentialsInTheUrl_IsNotANewRepository()
+        {
+            Assert.True((await NewDeployer().DeployWholeSite(_site)).WasSuccessful);
+            File.Delete(Path.Combine(_site, "about", "index.html"));
+            var url = _server.UrlOf(RepositoryName).Replace("://", $"://{GitTestServer.Username}:{GitTestServer.Password}@");
+
+            var result = await NewDeployer(url: url).DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString());
+            Assert.Null(RemoteFile("about/index.html"));
+        }
+
+        [GitInstalledFact]
+        public async Task ServerStaysUnavailable_FailsAfterThreeAttempts_AndTheNextDeployKeepsRemoteFiles()
+        {
+            _server.FailNextRequests(3);
+            var deployer = NewDeployer();
+
+            var result = await deployer.DeployWholeSite(_site);
+
+            Assert.False(result.WasSuccessful);
+            Assert.Equal(2, deployer.Pauses);
+            Assert.Null(RemoteFile("index.html"));
+
+            var next = await NewDeployer().DeployWholeSite(_site);
+
+            Assert.True(next.WasSuccessful, next.Exception?.ToString());
+            Assert.Equal("readme", RemoteFile("README.md"));
         }
     }
 }
