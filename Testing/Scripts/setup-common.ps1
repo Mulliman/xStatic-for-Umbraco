@@ -36,6 +36,9 @@ dotnet sln add $InstanceName
 Write-Host "Adding clean starter kit..."
 if ($UmbracoVersion -like "17.*") {
     dotnet add $InstanceName package clean --version "7.*"
+} elseif ($UmbracoVersion -like "18.*") {
+    # Clean 19 needs Umbraco 19, and is what you get without a version.
+    dotnet add $InstanceName package clean --version "8.*"
 } elseif ($UmbracoVersion -like "19.*") {
     # Clean 8 is built for Umbraco 18. Its views don't compile on 19 (pickers return collections), so use the 19 pre-release.
     # Clean 19.0.0-rc04 and later need Umbraco 19.0.0-rc2, so an rc1 site stays on rc03.
