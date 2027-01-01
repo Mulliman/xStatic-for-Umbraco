@@ -4,7 +4,7 @@
  * The allow-list decides which environment variables and configuration keys a value may read, so the wildcard
  * matcher in particular has to be exact.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { findSecretReferences, isSecretNameAllowed, matchesSecretPattern } from './secret-reference';
 
@@ -50,8 +50,8 @@ const anyName = fc.oneof(smallName, fc.string({ unit: 'grapheme', maxLength: 20 
 const anyPattern = fc.oneof(smallPattern, fc.string({ unit: 'grapheme', maxLength: 12 }));
 
 describe('matchesSecretPattern (property-based)', () => {
-	it('agrees with a reference wildcard matcher for any name and pattern', () => {
-		fc.assert(
+	it('agrees with a reference wildcard matcher for any name and pattern', async () => {
+		await fc.assert(
 			fc.property(anyName, anyPattern, (name, pattern) => {
 				expect(matchesSecretPattern(name, pattern)).toBe(referenceMatch(name, pattern));
 			}),
@@ -59,8 +59,8 @@ describe('matchesSecretPattern (property-based)', () => {
 		);
 	});
 
-	it('matches every name against "*", and a name against itself', () => {
-		fc.assert(
+	it('matches every name against "*", and a name against itself', async () => {
+		await fc.assert(
 			fc.property(smallName, (name) => {
 				expect(matchesSecretPattern(name, '*')).toBe(true);
 				expect(matchesSecretPattern(name, name)).toBe(true);
@@ -68,8 +68,8 @@ describe('matchesSecretPattern (property-based)', () => {
 		);
 	});
 
-	it('matches a prefix pattern exactly when the name starts with the prefix', () => {
-		fc.assert(
+	it('matches a prefix pattern exactly when the name starts with the prefix', async () => {
+		await fc.assert(
 			fc.property(smallName, smallName, (prefix, rest) => {
 				const safePrefix = prefix.trim();
 				expect(matchesSecretPattern(safePrefix + rest, `${safePrefix}*`)).toBe(true);
@@ -77,8 +77,8 @@ describe('matchesSecretPattern (property-based)', () => {
 		);
 	});
 
-	it('only lets "?" stand for exactly one character', () => {
-		fc.assert(
+	it('only lets "?" stand for exactly one character', async () => {
+		await fc.assert(
 			fc.property(smallName, (name) => {
 				expect(matchesSecretPattern(name, '?'.repeat(name.length))).toBe(true);
 				expect(matchesSecretPattern(name, '?'.repeat(name.length + 1))).toBe(false);
@@ -88,9 +88,9 @@ describe('matchesSecretPattern (property-based)', () => {
 });
 
 describe('isSecretNameAllowed (property-based)', () => {
-	it('allows nothing when the allow-list is empty or blank', () => {
+	it('allows nothing when the allow-list is empty or blank', async () => {
 		const blankList = fc.array(fc.constantFrom('', ' ', '  ', '\t'), { maxLength: 4 });
-		fc.assert(
+		await fc.assert(
 			fc.property(anyName, blankList, (name, patterns) => {
 				expect(isSecretNameAllowed(name, patterns)).toBe(false);
 				expect(isSecretNameAllowed(name, null)).toBe(false);
@@ -98,8 +98,8 @@ describe('isSecretNameAllowed (property-based)', () => {
 		);
 	});
 
-	it('allows a name exactly when one of the patterns matches it', () => {
-		fc.assert(
+	it('allows a name exactly when one of the patterns matches it', async () => {
+		await fc.assert(
 			fc.property(anyName, fc.array(anyPattern, { maxLength: 4 }), (name, patterns) => {
 				const expected = patterns.some((pattern) => pattern.trim() !== '' && referenceMatch(name, pattern));
 				expect(isSecretNameAllowed(name, patterns)).toBe(expected);
@@ -117,13 +117,13 @@ describe('findSecretReferences (property-based)', () => {
 	// Text between references that can't start, end or escape one.
 	const filler = fc.string({ unit: fc.constantFrom('a', ' ', '/', ':', '@', '.', '}'), maxLength: 8 });
 
-	it('never throws, whatever the value', () => {
-		fc.assert(
+	it('never throws, whatever the value', async () => {
+		await fc.assert(
 			fc.property(fc.anything(), (value) => {
 				expect(Array.isArray(findSecretReferences(value))).toBe(true);
 			}),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.string({ unit: fc.constantFrom('$', '{', '}', 'e', 'n', 'v', ':', 'X', ' '), maxLength: 40 }), (value) => {
 				for (const reference of findSecretReferences(value)) {
 					expect(reference.name.trim()).toBe(reference.name);
@@ -135,9 +135,9 @@ describe('findSecretReferences (property-based)', () => {
 		);
 	});
 
-	it('finds every reference written into a value, in order', () => {
+	it('finds every reference written into a value, in order', async () => {
 		const part = fc.record({ source, name: refName, before: filler });
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(part, { maxLength: 5 }), filler, (parts, tail) => {
 				const value = parts.map((p) => `${p.before}\${${p.source}:${p.name}}`).join('') + tail;
 				expect(findSecretReferences(value)).toEqual(
@@ -147,9 +147,9 @@ describe('findSecretReferences (property-based)', () => {
 		);
 	});
 
-	it('never finds a reference that has been escaped with $${', () => {
+	it('never finds a reference that has been escaped with $${', async () => {
 		const part = fc.record({ source, name: refName, before: filler });
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(part, { maxLength: 5 }), (parts) => {
 				const value = parts.map((p) => `${p.before}$\${${p.source}:${p.name}}`).join('');
 				expect(findSecretReferences(value)).toEqual([]);
