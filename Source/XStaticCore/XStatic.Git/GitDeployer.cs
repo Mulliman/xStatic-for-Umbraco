@@ -163,8 +163,9 @@ namespace XStatic.Git
             repo.Refs.UpdateTarget("HEAD", localRef);
 
             // As above, Git can't store both "pages" and "pages/live", so forget a local branch left from an earlier setting.
-            RemoveLocalBranches(repo, r => r.StartsWith(localRef + "/", StringComparison.Ordinal)
-                || localRef.StartsWith(r + "/", StringComparison.Ordinal));
+            // Case is ignored because Windows' file system does.
+            RemoveLocalBranches(repo, r => r.StartsWith(localRef + "/", StringComparison.OrdinalIgnoreCase)
+                || localRef.StartsWith(r + "/", StringComparison.OrdinalIgnoreCase));
 
             var target = repo.Branches["origin/" + branch]?.Tip;
             if (target == null)
@@ -172,6 +173,12 @@ namespace XStatic.Git
                 // A branch the remote doesn't have yet starts from the remote's default branch, as it did when the
                 // repository was cloned. An empty remote has neither: the first commit then starts the branch.
                 target = RemoteDefaultBranchTip(repo, remoteRefs);
+                if (target == null && remoteNames.Any(n => n.StartsWith(LocalPrefix, StringComparison.Ordinal)))
+                {
+                    // Not empty, so the commit is missing from the local repository. The last attempt replaces it.
+                    throw new LibGit2SharpException("The latest commit on the remote can't be read from the local repository.");
+                }
+
                 if (target == null)
                 {
                     // Anything here came from another remote, or from a push this one refused. Don't publish its history.
@@ -368,11 +375,23 @@ namespace XStatic.Git
                     .Concat(Directory.Exists(refs) ? Directory.EnumerateFiles(refs, "*.lock", SearchOption.AllDirectories) : Array.Empty<string>())
                     .Where(f => DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > StaleLockAge)
                     .ToList();
-                locks.ForEach(File.Delete);
+                locks.ForEach(DeleteUnlessInUse);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                // There is no repository, or the lock is in use. The sync reports it.
+                // There is no repository.
+            }
+
+            static void DeleteUnlessInUse(string file)
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    // The sync reports it, if it matters.
+                }
             }
         }
 
@@ -418,9 +437,14 @@ namespace XStatic.Git
                 using var repo = new Repository(folderPath);
                 _ = repo.Head?.Tip;
                 _ = repo.Index.Count;
-                foreach (var tree in repo.Branches.Select(b => b.Tip?.Tree).Where(t => t != null).Distinct())
+                foreach (var branch in repo.Branches)
                 {
-                    ReadFolders(tree);
+                    if (branch.Tip == null)
+                    {
+                        return false; // its commit is missing
+                    }
+
+                    ReadFolders(branch.Tip.Tree);
                 }
 
                 return true;
