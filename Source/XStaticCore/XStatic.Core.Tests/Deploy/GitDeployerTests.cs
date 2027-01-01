@@ -678,25 +678,36 @@ namespace XStatic.Core.Tests.Deploy
         [InlineData("index")]
         [InlineData("packed-refs")]
         [InlineData("tree")]
+        [InlineData("subtree")]
+        [InlineData("missing commit")]
         [InlineData("index.lock")]
         public async Task DamagedRepository_IsRepairedAndTheSiteDeployed(string damage)
         {
             SeedRemote();
             WriteSiteFile("index.html", "v1");
+            WriteSiteFile("about/index.html", "about");
             Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
             var before = RemoteTipSha("main");
             var git = Path.Combine(_site, ".git");
             var path = Path.Combine(git, damage);
-            if (damage == "tree")
+            if (damage is "tree" or "subtree" or "missing commit")
             {
                 using var repo = new Repository(_site);
-                var sha = repo.Head.Tip.Tree.Sha;
+                var tip = repo.Head.Tip;
+                var sha = damage == "tree" ? tip.Tree.Sha : damage == "subtree" ? tip["about"].Target.Sha : tip.Sha;
                 path = Path.Combine(git, "objects", sha[..2], sha[2..]);
                 File.SetAttributes(path, FileAttributes.Normal);
             }
 
-            File.WriteAllText(path, "damaged");
-            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-1));
+            if (damage == "missing commit")
+            {
+                File.Delete(path);
+            }
+            else
+            {
+                File.WriteAllText(path, "damaged");
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-1));
+            }
 
             WriteSiteFile("index.html", "v2");
             var result = await NewDeployer("main").DeployWholeSite(_site);
@@ -732,6 +743,7 @@ namespace XStatic.Core.Tests.Deploy
             WriteSiteFile("index.html", "home");
             Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
             var oldTip = RemoteTipSha("main");
+            File.Delete(Path.Combine(_site, "README.md"));
             var empty = Path.Combine(_root, "empty.git");
             Repository.Init(empty, isBare: true);
 
@@ -741,11 +753,13 @@ namespace XStatic.Core.Tests.Deploy
             using var bare = new Repository(empty);
             Assert.NotNull(bare.Branches[branch].Tip["index.html"]);
             Assert.DoesNotContain(oldTip, bare.Branches[branch].Commits.Select(c => c.Sha));
+            Assert.All(bare.Branches[branch].Commits, c => Assert.Null(c["README.md"]));
         }
 
         [Theory]
         [InlineData("pages", "pages/live")]
         [InlineData("pages/live", "pages")]
+        [InlineData("Pages", "pages/live")]
         public async Task ChangedBranch_ToOneNestedUnderTheOldName_OrTheReverse_Deploys(string before, string after)
         {
             SeedRemote();
