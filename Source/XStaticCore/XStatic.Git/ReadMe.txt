@@ -18,9 +18,9 @@ Current limitations
 
 xStatic was built on the assumption that the static site would be hosted at the root of the domain, whereas by default GitHub Pages sites are not. If not using a custom domain/subdomain you may need to write your own transformer to prepend local URLs with your repo name. You could also look at running Umbraco in a local virtual directory of the same name.
 
-If you make changes to the remote Git repository after configuring and running an xStatic Git deploy these changes will not be auto pulled and merged. In order to push future changes you'll need to manually perform this process in the repo created in the App_Data folder.
+Before each deploy xStatic fetches from the remote and points its branch at the remote's, without touching the generated files, so the push is never rejected because the remote moved on. Changes made directly on the remote are replaced by the generated site, not merged (a CNAME file on the remote is kept).
 
-If you change the remote URL in the xStatic edit interface after running a deploy, this will not change the remote in the repo. If you need to change the remote, create a new site config.
+If you change the remote URL in the xStatic edit interface, the next deploy uses the new remote.
 
 The git repo is never deleted when you clean the temp build files. Using Git will use more diskspace than the Netlify alternative.
 
@@ -38,7 +38,7 @@ Create a repository on your remote. The example here is using GitHub.
 
 If you are using Github pages you'll need to add a single file to the master/main branch in order to set up GitHub Pages in the settings section of your repository.
 
-Configure your custom hostname immediately after creating the repo. xStatic does not pull and merge any changes as part of the deployment process, so any changes made once xStatic has started deployments will need to be pulled and merged manually.
+Configure your custom hostname after creating the repo. The CNAME file GitHub adds is kept by later deploys.
 
 Create a personal access token in GitHub to use for authentication, you need to give it the "Contents" permission when creating it.
 
