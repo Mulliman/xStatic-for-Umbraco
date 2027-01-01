@@ -114,10 +114,11 @@ The same setting is described in [Configuration](Configuration.md), along with t
 ## Limitations and gotchas
 
 - **Changes made on the remote are replaced, not merged.** xStatic publishes what's in the output folder. If someone edits a file on the branch directly, the next deploy puts back the generated version (and removes files the site doesn't have, apart from `CNAME`). Make lasting changes in Umbraco, or keep files with `DoNotDeletePaths`.
+- **Deleted pages can come back after a repair.** When a damaged repository is replaced, xStatic can't tell a page you deleted since the last deploy from a file that belongs to the remote, so it keeps both. Press **Clean**, then **Generate** and **Deploy** to remove the page.
+- **A `.gitignore` in the repository applies to your site too.** Generated files it matches aren't published, and the deploy still succeeds. Remove the lines that match your site's files.
 - **Hosting under a sub-path** is not handled for you. See [below](#hosting-under-a-sub-path).
 - **A token typed into the field is stored in plain text** in the xStatic database and is visible to the `xStaticAdmin` group through the backoffice API. Type `${env:XSTATIC_GIT_TOKEN}` instead and keep the token in an environment variable ([Secrets and environment variables](Secrets-and-Environment-Variables.md)). If you put the token in the **Remote URL** (`https://user:token@host/...`), use a reference there too; xStatic replaces the credentials with `***` in Git error messages. Use a fine-grained token restricted to one repository, and rotate it if it leaks. See [User groups and security](User-Groups-and-Security.md).
 - **Disk space.** The output folder holds both your files and the full repository history, so it is larger than for other deployers.
-- **A deploy that fails can still look fine in the dashboard.** "Last deployed" is updated either way and the Sites dashboard doesn't display the deployer's message. Check the Umbraco log for `Error deploying site using Git.`
 - **Only HTTPS with a username and token** is supported. SSH remotes and keys are not.
 
 ### Hosting under a sub-path
