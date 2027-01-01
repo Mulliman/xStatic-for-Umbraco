@@ -141,6 +141,8 @@ namespace XStatic.Core.Tests.Deploy
 
             Assert.True(result.WasSuccessful, result.Exception?.ToString());
             Assert.Equal("generated", RemoteFile("latest"));
+            using var bare = new Repository(_server.PathOf(RepositoryName));
+            Assert.Equal(Mode.NonExecutableFile, bare.Branches["main"].Tip["latest"].Mode);
             Assert.Equal("readme", RemoteFile("README.md"));
         }
 
@@ -222,12 +224,15 @@ namespace XStatic.Core.Tests.Deploy
             Assert.Null(RemoteFile("index.html"));
         }
 
-        [GitInstalledFact]
-        public async Task ChangingOnlyTheCredentialsInTheUrl_IsNotANewRepository()
+        [GitInstalledTheory]
+        [InlineData("127.0.0.1")]
+        [InlineData("LOCALHOST")]
+        public async Task ChangingOnlyTheCredentialsInTheUrl_IsNotANewRepository(string host)
         {
-            Assert.True((await NewDeployer().DeployWholeSite(_site)).WasSuccessful);
+            var plainUrl = _server.UrlOf(RepositoryName).Replace("127.0.0.1", host);
+            Assert.True((await NewDeployer(url: plainUrl).DeployWholeSite(_site)).WasSuccessful);
             File.Delete(Path.Combine(_site, "about", "index.html"));
-            var url = _server.UrlOf(RepositoryName).Replace("://", $"://{GitTestServer.Username}:{GitTestServer.Password}@");
+            var url = plainUrl.Replace("://", $"://{GitTestServer.Username}:{GitTestServer.Password}@");
 
             var result = await NewDeployer(url: url).DeployWholeSite(_site);
 

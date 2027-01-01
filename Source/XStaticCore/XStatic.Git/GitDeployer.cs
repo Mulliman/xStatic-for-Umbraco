@@ -19,6 +19,10 @@ namespace XStatic.Git
         private const string FirstSyncPendingKey = "xstatic.firstsyncpending";
         private const string SymbolicLinksKey = "core.symlinks";
         private const string TrackingPrefix = "refs/remotes/origin/";
+        private const string LocalPrefix = "refs/heads/";
+
+        /// <summary>Git holds its lock files for moments, so one this old was left by a process that died.</summary>
+        private static readonly TimeSpan StaleLockAge = TimeSpan.FromMinutes(1);
 
         private readonly string _remoteUrl;
         private readonly string _email;
@@ -87,9 +91,13 @@ namespace XStatic.Git
             {
                 try
                 {
-                    if (attempt > 0 && attempt == delays.Count && !IsRepositoryReadable(folderPath))
+                    if (attempt > 0 && attempt == delays.Count)
                     {
-                        MoveBrokenRepositoryAside(folderPath);
+                        DeleteStaleLocks(folderPath);
+                        if (!IsRepositoryReadable(folderPath))
+                        {
+                            MoveBrokenRepositoryAside(folderPath);
+                        }
                     }
 
                     SyncOnce(folderPath, branch);
@@ -151,8 +159,12 @@ namespace XStatic.Git
             Commands.Fetch(repo, "origin", new[] { "+refs/heads/*:refs/remotes/origin/*" }, fetchOptions, null);
 
             // Commits are always made on the configured branch.
-            var localRef = "refs/heads/" + branch;
+            var localRef = LocalPrefix + branch;
             repo.Refs.UpdateTarget("HEAD", localRef);
+
+            // As above, Git can't store both "pages" and "pages/live", so forget a local branch left from an earlier setting.
+            RemoveLocalBranches(repo, r => r.StartsWith(localRef + "/", StringComparison.Ordinal)
+                || localRef.StartsWith(r + "/", StringComparison.Ordinal));
 
             var target = repo.Branches["origin/" + branch]?.Tip;
             if (target == null)
@@ -162,6 +174,10 @@ namespace XStatic.Git
                 target = RemoteDefaultBranchTip(repo, remoteRefs);
                 if (target == null)
                 {
+                    // Anything here came from another remote, or from a push this one refused. Don't publish its history.
+                    RemoveLocalBranches(repo, _ => true);
+                    repo.Index.Clear();
+                    repo.Index.Write();
                     repo.Config.Unset(FirstSyncPendingKey, ConfigurationLevel.Local);
                     return;
                 }
@@ -188,6 +204,14 @@ namespace XStatic.Git
             }
         }
 
+        private static void RemoveLocalBranches(Repository repo, Func<string, bool> matches)
+        {
+            var names = repo.Refs.Select(r => r.CanonicalName)
+                .Where(n => n.StartsWith(LocalPrefix, StringComparison.Ordinal) && matches(n))
+                .ToList();
+            names.ForEach(n => repo.Refs.Remove(n));
+        }
+
         /// <summary>
         /// True when two URLs differ at most in their credentials, so replacing a token held in the Remote URL isn't
         /// treated as a move to another repository.
@@ -197,7 +221,7 @@ namespace XStatic.Git
             return string.Equals(WithoutCredentials(first), WithoutCredentials(second), StringComparison.Ordinal);
 
             static string WithoutCredentials(string url) =>
-                Uri.TryCreate(url, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.UserInfo)
+                Uri.TryCreate(url, UriKind.Absolute, out var uri)
                     ? uri.GetComponents(UriComponents.AbsoluteUri & ~UriComponents.UserInfo, UriFormat.UriEscaped)
                     : url;
         }
@@ -242,7 +266,7 @@ namespace XStatic.Git
 
             static IEnumerable<TreeEntry> Files(TreeEntry entry) => entry.TargetType == TreeEntryTargetType.Tree
                 ? ((Tree)entry.Target).SelectMany(Files)
-                : entry.TargetType == TreeEntryTargetType.Blob ? new[] { entry } : Array.Empty<TreeEntry>();
+                : new[] { entry };
         }
 
         private static void WriteIfMissing(Repository repo, string folderPath, TreeEntry file)
@@ -269,6 +293,13 @@ namespace XStatic.Git
             var destination = Path.Combine(parent, segments[^1]);
             if (File.Exists(destination) || Directory.Exists(destination) || new FileInfo(destination).LinkTarget != null)
             {
+                return;
+            }
+
+            if (file.TargetType == TreeEntryTargetType.GitLink)
+            {
+                // A submodule. An empty folder is what a clone leaves, and is enough for the submodule to stay.
+                Directory.CreateDirectory(destination);
                 return;
             }
 
@@ -323,7 +354,32 @@ namespace XStatic.Git
                 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0;
         }
 
-        /// <summary>True when there is no repository yet, or the one there can be opened and every ref read.</summary>
+        /// <summary>
+        /// Deletes lock files left behind when a process died while deploying (an app restart, say). Until they are gone
+        /// Git refuses to change the repository, which is otherwise fine.
+        /// </summary>
+        private static void DeleteStaleLocks(string folderPath)
+        {
+            try
+            {
+                var git = Path.Combine(folderPath, ".git");
+                var refs = Path.Combine(git, "refs");
+                var locks = Directory.EnumerateFiles(git, "*.lock")
+                    .Concat(Directory.Exists(refs) ? Directory.EnumerateFiles(refs, "*.lock", SearchOption.AllDirectories) : Array.Empty<string>())
+                    .Where(f => DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > StaleLockAge)
+                    .ToList();
+                locks.ForEach(File.Delete);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // There is no repository, or the lock is in use. The sync reports it.
+            }
+        }
+
+        /// <summary>
+        /// True when there is no repository yet, or the one there can be opened and its index, every ref, and the
+        /// commits and folders the branches point at can be read.
+        /// </summary>
         private static bool IsRepositoryReadable(string folderPath)
         {
             if (!Directory.Exists(Path.Combine(folderPath, ".git")))
@@ -345,6 +401,11 @@ namespace XStatic.Git
                 {
                     foreach (var file in Directory.EnumerateFiles(refsFolder, "*", SearchOption.AllDirectories))
                     {
+                        if (file.EndsWith(".lock", StringComparison.Ordinal))
+                        {
+                            continue;
+                        }
+
                         var text = File.ReadAllText(file).Trim();
                         var isId = (text.Length == 40 || text.Length == 64) && text.All(Uri.IsHexDigit);
                         if (!isId && !text.StartsWith("ref: ", StringComparison.Ordinal))
@@ -356,11 +417,25 @@ namespace XStatic.Git
 
                 using var repo = new Repository(folderPath);
                 _ = repo.Head?.Tip;
+                _ = repo.Index.Count;
+                foreach (var tree in repo.Branches.Select(b => b.Tip?.Tree).Where(t => t != null).Distinct())
+                {
+                    ReadFolders(tree);
+                }
+
                 return true;
             }
             catch (Exception)
             {
                 return false;
+            }
+
+            static void ReadFolders(Tree tree)
+            {
+                foreach (var entry in tree.Where(e => e.TargetType == TreeEntryTargetType.Tree))
+                {
+                    ReadFolders((Tree)entry.Target);
+                }
             }
         }
 
@@ -502,8 +577,12 @@ namespace XStatic.Git
 
             var gitBranch = Commands.Checkout(repo, branch);
 
-            // Stage throws for a file that replaces a link, or the reverse. Untracked first, it is staged as a new file.
-            var typeChanges = repo.RetrieveStatus().Where(e => e.State.HasFlag(FileStatus.TypeChangeInWorkdir)).ToList();
+            // Stage throws for a file that replaces a link, or the reverse. Where Git's symlink setting is off it can't tell
+            // them apart, and would publish the file's contents as a link. Untracked first, it is staged as a new file.
+            var typeChanges = repo.RetrieveStatus().Where(e => e.State.HasFlag(FileStatus.TypeChangeInWorkdir)
+                || (e.State.HasFlag(FileStatus.ModifiedInWorkdir)
+                    && repo.Index[e.FilePath]?.Mode == Mode.SymbolicLink
+                    && new FileInfo(Path.Combine(folderPath, e.FilePath)).LinkTarget == null)).ToList();
             if (typeChanges.Count > 0)
             {
                 typeChanges.ForEach(e => repo.Index.Remove(e.FilePath));
