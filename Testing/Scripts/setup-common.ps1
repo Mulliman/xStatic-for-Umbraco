@@ -36,6 +36,9 @@ dotnet sln add $InstanceName
 Write-Host "Adding clean starter kit..."
 if ($UmbracoVersion -like "17.*") {
     dotnet add $InstanceName package clean --version "7.*"
+} elseif ($UmbracoVersion -like "18.*") {
+    # Clean 19 needs Umbraco 19, and is what you get without a version.
+    dotnet add $InstanceName package clean --version "8.*"
 } else {
     dotnet add $InstanceName package clean
 }
