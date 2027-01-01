@@ -67,13 +67,31 @@ namespace XStatic.Security
                     return;
                 }
 
-                await CreateUserGroupIfNotExisting(XStaticRoles.XStaticAdminGroup, adminUser);
-                await CreateUserGroupIfNotExisting(XStaticRoles.XStaticNormalUserGroup, adminUser);
+                await TryCreateUserGroupIfNotExisting(XStaticRoles.XStaticAdminGroup, adminUser);
+                await TryCreateUserGroupIfNotExisting(XStaticRoles.XStaticNormalUserGroup, adminUser);
+            }
+        }
+
+        /// <summary>
+        /// Doesn't throw. Umbraco runs the handlers of a notification one after another, so an exception here would
+        /// stop the other group from being created and skip any handlers that run after this one.
+        /// </summary>
+        private async Task TryCreateUserGroupIfNotExisting(string alias, IUser adminUser)
+        {
+            try
+            {
+                await CreateUserGroupIfNotExisting(alias, adminUser);
+            }
+            catch (Exception)
+            {
+                // DatabaseRetryHelper has already logged the exception.
+                _logger.LogError("xStatic - User group {alias} is not fully set up, so its users may not be able to use xStatic. Restart the site to try again.", alias);
             }
         }
 
         private async Task CreateUserGroupIfNotExisting(string alias, IUser adminUser)
         {
+            // Each retry starts from the top and reloads the group, so it can continue from a half-finished state.
             await DatabaseRetryHelper.ExecuteWithRetryAsync(async () =>
             {
                 var userGroup = await _userGroupService.GetAsync(alias);
