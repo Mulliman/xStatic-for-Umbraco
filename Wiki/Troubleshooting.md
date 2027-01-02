@@ -284,7 +284,7 @@ If the creator isn't in the **Creator Template** list, `xStatic.Netlify` isn't i
 2. **Auto Publish** is on. The card says **Auto Publish On**.
 3. The published page is the site's **Root Node** or below it.
 4. You published. Unpublishing, deleting, media changes and changes to languages or domains don't trigger a build.
-5. Check the Umbraco log for errors from the build or the deploy.
+5. Check the Umbraco log for errors from finding the site's root page, the build or the deploy.
 
 If publishing feels slow, that's expected on a big site: there is no incremental build, so every publish regenerates everything. Switch **Auto Publish** off and use a scheduled build instead ([Remote operations](Remote-Operations.md)). Also note that while a failed rebuild exception skips deployment, partial item failures (such as a failed page or crop) still deploy with a warning in the log. Run a manual **Generate** if you suspect something ([Auto publish](Auto-Publish.md#what-to-know-before-you-switch-it-on)).
 
