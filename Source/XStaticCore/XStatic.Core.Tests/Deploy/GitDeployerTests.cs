@@ -505,6 +505,323 @@ namespace XStatic.Core.Tests.Deploy
             Assert.Equal(new[] { "index.html" }, RemoteFiles("main").Keys);
         }
 
+        [Fact]
+        public async Task NothingChanged_AddsNoCommit()
+        {
+            SeedRemote();
+            WriteSiteFile("index.html", "home");
+            Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
+            var tip = RemoteTipSha("main");
+
+            var result = await NewDeployer("main").DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            Assert.Equal(tip, RemoteTipSha("main"));
+        }
+
+        [Fact]
+        public async Task FirstDeploy_GeneratedFileWithTheNameOfARemoteFolder_Wins()
+        {
+            var remote = CreateRemote("clash", "about/old.html", "LICENSE");
+            WriteSiteFile("about", "generated");
+
+            var result = await NewDeployer("main", remote).DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            using var bare = new Repository(remote);
+            var tip = bare.Branches["main"].Tip;
+            Assert.Equal("generated", ((Blob)tip["about"].Target).GetContentText());
+            Assert.NotNull(tip["LICENSE"]);
+        }
+
+        [Fact]
+        public async Task FirstDeploy_RemoteFileUnderALocalLink_IsNotWrittenThroughIt()
+        {
+            var remote = CreateRemote("linked", "assets/from-remote.txt");
+            WriteSiteFile("index.html", "home");
+            var outside = Path.Combine(_root, "outside");
+            Directory.CreateDirectory(outside);
+            LinkFolder(Path.Combine(_site, "assets"), outside);
+
+            await NewDeployer("main", remote).DeployWholeSite(_site);
+
+            Assert.Empty(Directory.GetFileSystemEntries(outside));
+        }
+
+        /// <summary>Links a folder to another. On Windows it's a junction, which needs no special permission.</summary>
+        private static void LinkFolder(string link, string target)
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.CreateSymbolicLink(link, target);
+                return;
+            }
+
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd", $"/c mklink /J \"{link}\" \"{target}\"")
+            {
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+            })!;
+            process.WaitForExit();
+            Assert.Equal(0, process.ExitCode);
+        }
+
+        [Theory]
+        [InlineData("..")]
+        [InlineData(".git")]
+        [InlineData(".GIT")]
+        [InlineData(".git. ")]
+        [InlineData("git~1")]
+        public async Task FirstDeploy_RemoteFolderWithAnUnsafeName_IsRefused(string name)
+        {
+            var remote = CreateRemote("unsafe", "README.md");
+            AddRawFolder(remote, name, "planted.txt");
+            WriteSiteFile("index.html", "home");
+
+            var result = await NewDeployer("main", remote).DeployWholeSite(_site);
+
+            Assert.False(result.WasSuccessful);
+            Assert.Empty(Directory.GetFiles(_root, "planted.txt", SearchOption.AllDirectories));
+            Assert.Equal("home", File.ReadAllText(Path.Combine(_site, "index.html")));
+        }
+
+        /// <summary>
+        /// Commits a folder holding one file to main. The tree is written byte by byte, because Git's own commands refuse
+        /// these names.
+        /// </summary>
+        private static void AddRawFolder(string remote, string folder, string file)
+        {
+            using var bare = new Repository(remote);
+            var blob = bare.ObjectDatabase.CreateBlob(new MemoryStream("planted"u8.ToArray()));
+            var inner = WriteTree("100644", file, blob.Id);
+            var root = WriteTree("40000", folder, inner);
+            var sig = new Signature("someone", "someone@example.com", DateTimeOffset.Now);
+            var parent = bare.Branches["main"].Tip;
+            var commit = bare.ObjectDatabase.CreateCommit(sig, sig, "Add " + folder, bare.Lookup<Tree>(root), new[] { parent }, false);
+            bare.Refs.UpdateTarget("refs/heads/main", commit.Sha);
+
+            ObjectId WriteTree(string mode, string name, ObjectId id)
+            {
+                var bytes = System.Text.Encoding.UTF8.GetBytes($"{mode} {name}\0").Concat(id.RawId).ToArray();
+                return bare.ObjectDatabase.Write<Tree>(new MemoryStream(bytes), bytes.Length);
+            }
+        }
+
+        [Fact]
+        public async Task NewBranch_StartsFromTheRemotesDefaultBranch_WhateverItIsCalled()
+        {
+            var remote = CreateRemote("trunk", "LICENSE");
+            string trunk;
+            using (var bare = new Repository(remote))
+            {
+                // "archive" sorts before the default branch, and has an older history.
+                bare.Refs.Add("refs/heads/archive", bare.Branches["main"].Tip.Id);
+                var sig = new Signature("someone", "someone@example.com", DateTimeOffset.Now);
+                var tip = bare.Branches["main"].Tip;
+                trunk = bare.ObjectDatabase.CreateCommit(sig, sig, "Newer", tip.Tree, new[] { tip }, false).Sha;
+                bare.Refs.Add("refs/heads/trunk", trunk);
+                bare.Refs.UpdateTarget("HEAD", "refs/heads/trunk");
+                bare.Refs.Remove("refs/heads/main");
+            }
+
+            WriteSiteFile("index.html", "home");
+            var result = await NewDeployer("gh-pages", remote).DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            using var after = new Repository(remote);
+            Assert.Equal(trunk, after.Branches["gh-pages"].Tip.Parents.Single().Sha);
+        }
+
+        [Fact]
+        public async Task FileNamesWithSpacesAndAccents_ArePublishedAndRemoved()
+        {
+            SeedRemote();
+            WriteSiteFile("caf\u00e9 menu/\u65e5\u672c.html", "page");
+            Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
+            Assert.Equal("page", RemoteFiles("main")["caf\u00e9 menu/\u65e5\u672c.html"]);
+
+            File.Delete(Path.Combine(_site, "caf\u00e9 menu", "\u65e5\u672c.html"));
+            WriteSiteFile("index.html", "home");
+            Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
+
+            Assert.DoesNotContain("caf\u00e9 menu/\u65e5\u672c.html", RemoteFiles("main").Keys);
+        }
+
+        [Fact]
+        public async Task FirstDeploy_WhenARemoteFileCannotBeWritten_FailsWithoutDeletingTheOthers()
+        {
+            // No file system takes a 300 character name. "zz.md" comes after it, so it isn't restored before the failure.
+            var remote = CreateRemote("toolong", "README.md");
+            string before;
+            using (var bare = new Repository(remote))
+            {
+                var blob = bare.ObjectDatabase.CreateBlob(new MemoryStream("kept"u8.ToArray()));
+                var definition = new TreeDefinition()
+                    .Add(new string('a', 300), blob, Mode.NonExecutableFile)
+                    .Add("zz.md", blob, Mode.NonExecutableFile);
+                var sig = new Signature("someone", "someone@example.com", DateTimeOffset.Now);
+                before = bare.ObjectDatabase.CreateCommit(sig, sig, "Long name", bare.ObjectDatabase.CreateTree(definition), new[] { bare.Branches["main"].Tip }, false).Sha;
+                bare.Refs.UpdateTarget("refs/heads/main", before);
+            }
+
+            WriteSiteFile("index.html", "home");
+            var deployer = NewDeployer("main", remote);
+            var result = await deployer.DeployWholeSite(_site);
+
+            Assert.False(result.WasSuccessful);
+            Assert.Equal(2, deployer.Pauses.Count);
+            using var after = new Repository(remote);
+            Assert.Equal(before, after.Branches["main"].Tip.Sha);
+        }
+
+        [Theory]
+        [InlineData("index")]
+        [InlineData("packed-refs")]
+        [InlineData("tree")]
+        [InlineData("subtree")]
+        [InlineData("missing commit")]
+        [InlineData("index.lock")]
+        public async Task DamagedRepository_IsRepairedAndTheSiteDeployed(string damage)
+        {
+            SeedRemote();
+            WriteSiteFile("index.html", "v1");
+            WriteSiteFile("about/index.html", "about");
+            Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
+            var before = RemoteTipSha("main");
+            var git = Path.Combine(_site, ".git");
+            var path = Path.Combine(git, damage);
+            if (damage is "tree" or "subtree" or "missing commit")
+            {
+                using var repo = new Repository(_site);
+                var tip = repo.Head.Tip;
+                var sha = damage == "tree" ? tip.Tree.Sha : damage == "subtree" ? tip["about"].Target.Sha : tip.Sha;
+                path = Path.Combine(git, "objects", sha[..2], sha[2..]);
+                File.SetAttributes(path, FileAttributes.Normal);
+            }
+
+            if (damage == "missing commit")
+            {
+                File.Delete(path);
+            }
+            else
+            {
+                File.WriteAllText(path, "damaged");
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-1));
+            }
+
+            WriteSiteFile("index.html", "v2");
+            var result = await NewDeployer("main").DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            Assert.Equal("v2", RemoteFiles("main")["index.html"]);
+            Assert.Equal(before, RemoteParentSha("main"));
+        }
+
+        [Fact]
+        public async Task RecentLock_IsLeftForTheProcessThatHoldsIt()
+        {
+            SeedRemote();
+            WriteSiteFile("index.html", "v1");
+            Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
+            var lockFile = Path.Combine(_site, ".git", "index.lock");
+            File.WriteAllText(lockFile, "");
+
+            WriteSiteFile("index.html", "v2");
+            var result = await NewDeployer("main").DeployWholeSite(_site);
+
+            Assert.False(result.WasSuccessful);
+            Assert.True(File.Exists(lockFile));
+            Assert.Equal("v1", RemoteFiles("main")["index.html"]);
+        }
+
+        [Theory]
+        [InlineData("main")]
+        [InlineData("gh-pages")]
+        public async Task ChangedRemoteUrl_ToAnEmptyRepository_DoesNotPushTheOldHistory(string branch)
+        {
+            SeedRemote();
+            WriteSiteFile("index.html", "home");
+            Assert.True((await NewDeployer("main").DeployWholeSite(_site)).WasSuccessful);
+            var oldTip = RemoteTipSha("main");
+            File.Delete(Path.Combine(_site, "README.md"));
+            var empty = Path.Combine(_root, "empty.git");
+            Repository.Init(empty, isBare: true);
+
+            var result = await NewDeployer(branch, empty).DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            using var bare = new Repository(empty);
+            Assert.NotNull(bare.Branches[branch].Tip["index.html"]);
+            Assert.DoesNotContain(oldTip, bare.Branches[branch].Commits.Select(c => c.Sha));
+            Assert.All(bare.Branches[branch].Commits, c => Assert.Null(c["README.md"]));
+        }
+
+        [Theory]
+        [InlineData("pages", "pages/live")]
+        [InlineData("pages/live", "pages")]
+        [InlineData("Pages", "pages/live")]
+        public async Task ChangedBranch_ToOneNestedUnderTheOldName_OrTheReverse_Deploys(string before, string after)
+        {
+            SeedRemote();
+            WriteSiteFile("index.html", "v1");
+            Assert.True((await NewDeployer(before).DeployWholeSite(_site)).WasSuccessful);
+            using (var bare = new Repository(_remote))
+            {
+                // The remote can't hold both either.
+                bare.Refs.Remove("refs/heads/" + before);
+            }
+
+            WriteSiteFile("index.html", "v2");
+            var result = await NewDeployer(after).DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            Assert.Equal("v2", RemoteFiles(after)["index.html"]);
+        }
+
+        [Fact]
+        public async Task FirstDeploy_KeepsASubmodule()
+        {
+            SeedRemote();
+            using (var bare = new Repository(_remote))
+            {
+                var tip = bare.Branches["main"].Tip;
+                var definition = TreeDefinition.From(tip).AddGitLink("libs/theme", tip.Id);
+                var sig = new Signature("someone", "someone@example.com", DateTimeOffset.Now);
+                var commit = bare.ObjectDatabase.CreateCommit(sig, sig, "Add submodule", bare.ObjectDatabase.CreateTree(definition), new[] { tip }, false);
+                bare.Refs.UpdateTarget("refs/heads/main", commit.Sha);
+            }
+
+            WriteSiteFile("index.html", "home");
+            var result = await NewDeployer("main").DeployWholeSite(_site);
+
+            Assert.True(result.WasSuccessful, result.Exception?.ToString() ?? result.Message);
+            using var after = new Repository(_remote);
+            Assert.NotNull(after.Branches["main"].Tip["index.html"]);
+            Assert.Equal(Mode.GitLink, after.Branches["main"].Tip["libs/theme"]?.Mode);
+        }
+
+        private sealed class LeakyDeployer(Dictionary<string, string> parameters) : GitDeployer(parameters)
+        {
+            public override void SyncWithRemote(string folderPath, string branch) =>
+                throw new InvalidOperationException("failed for https://me:secret-token@example.com/site.git");
+        }
+
+        [Fact]
+        public async Task FailedDeploy_HidesTheTokenInTheError()
+        {
+            var result = await new LeakyDeployer(new Dictionary<string, string>
+            {
+                [GitDeployerDefinition.FieldNames.RemoteUrl] = "https://example.com/site.git",
+                [GitDeployerDefinition.FieldNames.Email] = "xstatic@example.com",
+                [GitDeployerDefinition.FieldNames.Username] = "me",
+                [GitDeployerDefinition.FieldNames.Password] = "secret-token",
+                [GitDeployerDefinition.FieldNames.Branch] = "main",
+            }).DeployWholeSite(_site);
+
+            Assert.False(result.WasSuccessful);
+            Assert.DoesNotContain("secret-token", result.Exception!.ToString());
+        }
+
         /// <summary>Creates another bare remote whose main branch has one commit containing the given files.</summary>
         private string CreateRemote(string name, params string[] files)
         {
@@ -515,6 +832,7 @@ namespace XStatic.Core.Tests.Deploy
             using var repo = new Repository(seed);
             foreach (var file in files)
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(seed, file))!);
                 File.WriteAllText(Path.Combine(seed, file), "from " + name);
             }
 
