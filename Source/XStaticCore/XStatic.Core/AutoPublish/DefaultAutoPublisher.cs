@@ -199,9 +199,10 @@ namespace XStatic.Core.AutoPublish
 					var rootNode = umbracoContext.UmbracoContext.Content.GetById(site.RootNode);
 					items.Add(site.Id, rootNode);
 				}
-				catch
+				catch (System.Exception ex)
 				{
-					// Swallow for now, should probably warn the user or log this if it works.
+					// Leave this site out and carry on, so it can't stop the other sites.
+					_logger?.LogError(ex, "xStatic auto publish couldn't find the root page of site {SiteId}, so the site may not be updated", site.Id);
 				}
 			}
 
