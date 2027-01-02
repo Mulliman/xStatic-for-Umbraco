@@ -51,6 +51,6 @@ Playwright E2E job, so it's also how to check E2E on GitHub before tagging (or `
 ## Publishing setup
 
 - nuget.org → **Trusted Publishing** policy: repository `Mulliman/xStatic-for-Umbraco`, workflow `release.yml`,
-  no environment.
+  environment `nuget-publish`. The publish job waits there until the maintainer approves it.
 - Repository secret `NUGET_USER`: the nuget.org account name that owns the packages.
 - Branch protection on `master` and `lts/17` requires the two `Test / …` jobs from `ci.yml`.
