@@ -87,10 +87,10 @@ namespace XStatic.Core.Tests.AutoPublish
             }
         }
 
-        private DefaultAutoPublisher NewPublisher()
+        private DefaultAutoPublisher NewPublisher(IPublishedContentCache? content = null, IAutoPublishSiteResolver? resolver = null)
         {
             var umbracoContext = new Mock<IUmbracoContext>();
-            umbracoContext.Setup(c => c.Content).Returns(Mock.Of<IPublishedContentCache>());
+            umbracoContext.Setup(c => c.Content).Returns(content ?? Mock.Of<IPublishedContentCache>());
             umbracoContext.Setup(c => c.Media).Returns(Mock.Of<IPublishedMediaCache>());
             var contextFactory = new Mock<IUmbracoContextFactory>();
             contextFactory.Setup(f => f.EnsureUmbracoContext())
@@ -100,7 +100,7 @@ namespace XStatic.Core.Tests.AutoPublish
 
             return new DefaultAutoPublisher(_sites.Object, contextFactory.Object, _deployers.Object, _targets.Object, _storer.Object,
                 _exportTypes.Object, environment, Mock.Of<IActionFactory>(), Options.Create(new XStaticGlobalSettings()), _logger,
-                new[] { _resolver.Object });
+                new[] { resolver ?? _resolver.Object });
         }
 
         private static IContent[] Published() => new[] { Mock.Of<IContent>(c => c.Id == 1001 && c.Path == "-1,1001") };
@@ -175,6 +175,24 @@ namespace XStatic.Core.Tests.AutoPublish
             Assert.Null(exception);
             Assert.Contains(_logger.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("upload rejected"));
             _sites.Verify(s => s.UpdateLastDeploy(It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task RunAutoPublish_RootPageLookupThrows_IsLoggedAndOtherSitesStillDeploy()
+        {
+            GivenSite(1);
+            GivenSite(2);
+            var content = new Mock<IPublishedContentCache>();
+            content.Setup(c => c.GetById(_autoPublishSites[0].RootNode)).Throws(new InvalidOperationException("cache unavailable"));
+            content.Setup(c => c.GetById(_autoPublishSites[1].RootNode)).Returns(Mock.Of<IPublishedContent>(p => p.Id == 1001));
+
+            await NewPublisher(content.Object, new PathBasedAutoPublishSiteResolver()).RunAutoPublish(Published());
+
+            var error = Assert.Single(_logger.Entries, e => e.Level == LogLevel.Error);
+            Assert.Contains("site 1", error.Message);
+            Assert.IsType<InvalidOperationException>(error.Exception);
+            _sites.Verify(s => s.Get<SiteConfig>(1), Times.Never);
+            _deployer.Verify(d => d.DeployWholeSite(It.IsAny<string>()), Times.Once);
         }
 
         private sealed class CapturingLogger : ILogger<DefaultAutoPublisher>
